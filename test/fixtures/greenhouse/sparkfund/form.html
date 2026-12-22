@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: sparkfund</title>
+</head>
+<body>
+<main>
+<form method="get" id="application-form" class="application--form" data-discover="true" style="display:flex;visibility:visible">
+<div class="application--questions" style="display:flex;visibility:visible">
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="first_name-label" for="first_name" class="label label" style="display:block;visibility:visible;overflow:hidden">First Name<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<input id="first_name" class="input input__single-line" aria-label="First Name" aria-describedby="first_name-description first_name-error first_name-help" aria-invalid="false" aria-errormessage="first_name-error" aria-required="true" type="text" maxlength="255" autocomplete="given-name" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="last_name-label" for="last_name" class="label label" style="display:block;visibility:visible;overflow:hidden">Last Name<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<input id="last_name" class="input input__single-line" aria-label="Last Name" aria-describedby="last_name-description last_name-error last_name-help" aria-invalid="false" aria-errormessage="last_name-error" aria-required="true" type="text" maxlength="255" autocomplete="family-name" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="preferred_name-label" for="preferred_name" class="label label" style="display:block;visibility:visible;overflow:hidden">Preferred First Name</label>
+<input id="preferred_name" class="input input__single-line" aria-label="Preferred First Name" aria-describedby="preferred_name-description preferred_name-error preferred_name-help" aria-invalid="false" aria-errormessage="preferred_name-error" aria-required="false" type="text" maxlength="255" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="email-label" for="email" class="label label" style="display:block;visibility:visible;overflow:hidden">Email<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<input id="email" class="input input__single-line" aria-label="Email" aria-describedby="email-description email-error email-help" aria-invalid="false" aria-errormessage="email-error" aria-required="true" type="text" maxlength="255" autocomplete="email" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div style="display:block;visibility:visible">
+<fieldset class="phone-input" style="display:flex;visibility:visible">
+<legend class="visually-hidden" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Phone</legend>
+<div class="phone-input__country" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="country-label" for="country" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Country</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-country-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-country-placeholder" style="display:block;visibility:visible;width:71px;height:0px">
+</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="country" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="country-error" aria-invalid="false" aria-labelledby="country-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-country-placeholder country-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="phone-input__phone" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="phone-label" for="phone" class="label label" style="display:block;visibility:visible;overflow:hidden">Phone</label>
+<div class="iti iti--allow-dropdown iti--show-flags iti--inline-dropdown" style="display:inline-block;visibility:visible;position:relative">
+<div class="iti__country-container" style="display:none;visibility:visible;position:absolute;width:0px;height:0px;position:absolute;left:-9999px">
+<button type="button" class="iti__selected-country" aria-expanded="false" aria-label="Select country" aria-haspopup="dialog" aria-controls="iti-0__dropdown-content" title="Select country" style="display:flex;visibility:visible;position:relative;width:0px;height:0px;position:absolute;left:-9999px">
+<div class="iti__selected-country-primary" style="display:flex;visibility:visible;width:0px;height:0px;position:absolute;left:-9999px">
+<div class="iti__flag iti__globe" style="display:block;visibility:visible;width:0px;height:0px;position:absolute;left:-9999px">
+</div>
+<div class="iti__arrow" aria-hidden="true" style="display:block;visibility:visible;width:0px;height:0px;position:absolute;left:-9999px">
+</div>
+</div>
+</button>
+<div id="iti-0__dropdown-content" class="iti__dropdown-content iti__hide " role="dialog" aria-modal="true" style="display:none;visibility:visible;position:absolute;width:0px;height:0px;position:absolute;left:-9999px">
+<div class="iti__search-input-wrapper" style="display:flex;visibility:visible;position:relative;width:0px;height:0px;position:absolute;left:-9999px">
+<span class="iti__search-icon" aria-hidden="true" style="display:flex;visibility:visible;position:absolute;width:0px;height:0px;position:absolute;left:-9999px">
+            <svg aria-hidden="true">
+</svg>
+</span>
+<input id="iti-0__search-input" type="search" class="iti__search-input" placeholder="Search" role="combobox" aria-expanded="true" aria-label="Search" aria-controls="iti-0__country-listbox" aria-autocomplete="list" autocomplete="off" style="display:block;visibility:visible;overflow:clip;width:0px;height:0px;position:absolute;left:-9999px">
+<button type="button" class="iti__search-clear iti__hide" aria-label="Clear search" tabindex="-1" style="display:none;visibility:visible;position:absolute;width:0px;height:0px;position:absolute;left:-9999px">
+            <svg aria-hidden="true">
+</svg>
+</button>
+</div>
+<span class="iti__a11y-text" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:0px;height:0px;position:absolute;left:-9999px">244 results found</span>
+<div class="iti__no-results iti__hide" aria-hidden="true" style="display:none;visibility:visible;width:0px;height:0px;position:absolute;left:-9999px">No results found</div>
+</div>
+</div>
+<input id="phone" class="input input__single-line iti__tel-input" aria-label="Phone" aria-describedby="phone-description phone-error phone-help" aria-invalid="false" aria-errormessage="phone-error" aria-required="false" type="tel" maxlength="255" dir="ltr" autocomplete="off" style="display:block;visibility:visible;position:relative;overflow:clip">
+</div>
+</div>
+</div>
+</div>
+</fieldset>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div role="group" aria-labelledby="upload-label-resume" aria-required="false" class="file-upload" style="display:block;visibility:visible">
+<div id="upload-label-resume" class="label upload-label" style="display:block;visibility:visible;overflow:hidden">Resume/CV</div>
+<div class="file-upload__wrapper" style="display:flex;visibility:visible">
+<div class="button-container" style="display:block;visibility:visible">
+<div class="secondary-button" style="display:block;visibility:visible">
+<div style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" style="display:inline-block;visibility:visible;position:relative">Attach</button>
+<label class="visually-hidden" for="resume" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Attach</label>
+<input id="resume" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf" style="display:block;visibility:visible;position:absolute;overflow:clip;width:1px;height:1px">
+</div>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" data-testid="resume-dropbox" style="display:inline-block;visibility:visible;position:relative">Dropbox</button>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" style="display:inline-block;visibility:visible;position:relative">Google Drive</button>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<div style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" data-testid="resume-text" style="display:inline-block;visibility:visible;position:relative">Enter manually</button>
+<label class="visually-hidden" for="resume_text" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Enter manually</label>
+</div>
+</div>
+<p id="accepted-filetypes" class="file-upload__filetypes" style="display:block;visibility:visible">Accepted file types: pdf, doc, docx, txt, rtf</p>
+</div>
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div role="group" aria-labelledby="upload-label-cover_letter" aria-required="false" class="file-upload" style="display:block;visibility:visible">
+<div id="upload-label-cover_letter" class="label upload-label" style="display:block;visibility:visible;overflow:hidden">Cover Letter</div>
+<div class="file-upload__wrapper" style="display:flex;visibility:visible">
+<div class="button-container" style="display:block;visibility:visible">
+<div class="secondary-button" style="display:block;visibility:visible">
+<div style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" style="display:inline-block;visibility:visible;position:relative">Attach</button>
+<label class="visually-hidden" for="cover_letter" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Attach</label>
+<input id="cover_letter" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf" style="display:block;visibility:visible;position:absolute;overflow:clip;width:1px;height:1px">
+</div>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" data-testid="cover_letter-dropbox" style="display:inline-block;visibility:visible;position:relative">Dropbox</button>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" style="display:inline-block;visibility:visible;position:relative">Google Drive</button>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<div style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" data-testid="cover_letter-text" style="display:inline-block;visibility:visible;position:relative">Enter manually</button>
+<label class="visually-hidden" for="cover_letter_text" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Enter manually</label>
+</div>
+</div>
+<p id="accepted-filetypes" class="file-upload__filetypes" style="display:block;visibility:visible">Accepted file types: pdf, doc, docx, txt, rtf</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="education--container" style="display:flex;visibility:visible">
+<div class="education--form" style="display:flex;visibility:visible">
+<hr style="display:block;visibility:visible;overflow:hidden;width:701px;height:1px">
+<div class="education--header" style="display:flex;visibility:visible">
+<p class="body body--medium" style="display:block;visibility:visible">Education</p>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="school--0-label" for="school--0" class="label select__label" style="display:block;visibility:visible;overflow:hidden">School</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-school--0-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-school--0-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="school--0" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="school--0-error" aria-invalid="false" aria-labelledby="school--0-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-school--0-placeholder school--0-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="degree--0-label" for="degree--0" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Degree</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-degree--0-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-degree--0-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="degree--0" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="degree--0-error" aria-invalid="false" aria-labelledby="degree--0-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-degree--0-placeholder degree--0-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="discipline--0-label" for="discipline--0" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Discipline</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-discipline--0-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-discipline--0-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="discipline--0" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="discipline--0-error" aria-invalid="false" aria-labelledby="discipline--0-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-discipline--0-placeholder discipline--0-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="education--half-width-container" style="display:flex;visibility:visible">
+<div class="education--date-container" style="display:flex;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="start-month--0-label" for="start-month--0" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Start date month</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-start-month--0-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-start-month--0-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="start-month--0" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="start-month--0-error" aria-invalid="false" aria-labelledby="start-month--0-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-start-month--0-placeholder start-month--0-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="text-input-wrapper" style="display:flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="start-year--0-label" for="start-year--0" class="label label" style="display:block;visibility:visible;overflow:hidden">Start date year</label>
+<input id="start-year--0" class="input input__single-line" aria-label="Start date year" aria-describedby="start-year--0-description start-year--0-error start-year--0-help" aria-invalid="false" aria-errormessage="start-year--0-error" aria-required="false" type="number" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="education--date-container" style="display:flex;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="end-month--0-label" for="end-month--0" class="label select__label" style="display:block;visibility:visible;overflow:hidden">End date month</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-end-month--0-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-end-month--0-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="end-month--0" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="end-month--0-error" aria-invalid="false" aria-labelledby="end-month--0-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-end-month--0-placeholder end-month--0-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="text-input-wrapper" style="display:flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="end-year--0-label" for="end-year--0" class="label label" style="display:block;visibility:visible;overflow:hidden">End date year</label>
+<input id="end-year--0" class="input input__single-line" aria-label="End date year" aria-describedby="end-year--0-description end-year--0-error end-year--0-help" aria-invalid="false" aria-errormessage="end-year--0-error" aria-required="false" type="number" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+</div>
+</div>
+<button class="add-another-button" type="button" style="display:block;visibility:visible">Add another</button>
+</div>
+<div class="application--questions" style="display:flex;visibility:visible">
+<hr style="display:block;visibility:visible;overflow:hidden;width:701px;height:1px">
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="question_8703828006-label" for="question_8703828006" class="label label" style="display:block;visibility:visible;overflow:hidden">LinkedIn Profile</label>
+<input id="question_8703828006" class="input input__single-line" aria-label="LinkedIn Profile" aria-describedby="question_8703828006-description question_8703828006-error question_8703828006-help" aria-invalid="false" aria-errormessage="question_8703828006-error" aria-required="false" type="text" maxlength="255" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="question_8703829006-label" for="question_8703829006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Do you reside in New York City, NY?<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-question_8703829006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-question_8703829006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="question_8703829006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="question_8703829006-error" aria-invalid="false" aria-labelledby="question_8703829006-label" aria-required="true" role="combobox" aria-activedescendant="" aria-describedby="react-select-question_8703829006-placeholder question_8703829006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+<input required="" tabindex="-1" aria-hidden="true" class="remix-css-1a0ro4n-requiredInput" value="" style="display:block;visibility:visible;opacity:0;position:absolute;overflow:clip">
+</div>
+</div>
+</div>
+<div class="body body__secondary" style="display:block;visibility:visible">
+<div id="question_8703829006-description" class="question-description" style="display:block;visibility:visible">
+<p style="display:block;visibility:visible">We have a preference for candidates who are based in New York City due to the needs of this role; however, location outside of New York City will not automatically disqualify you from consideration.</p>
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="question_8703929006-label" for="question_8703929006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Do you have experience applying financial concepts such as IRR, NPV, and project finance structures in financial modeling or analysis?<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-question_8703929006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-question_8703929006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="question_8703929006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="question_8703929006-error" aria-invalid="false" aria-labelledby="question_8703929006-label" aria-required="true" role="combobox" aria-activedescendant="" aria-describedby="react-select-question_8703929006-placeholder question_8703929006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+<input required="" tabindex="-1" aria-hidden="true" class="remix-css-1a0ro4n-requiredInput" value="" style="display:block;visibility:visible;opacity:0;position:absolute;overflow:clip">
+</div>
+</div>
+</div>
+</div>
+</div>
+<hr style="display:block;visibility:visible;overflow:hidden;width:701px;height:1px">
+<div id="demographic-section" class="demographic--container" style="display:flex;visibility:visible">
+<h3 class="section-header font-primary" style="display:block;visibility:visible">U.S. Standard Demographic Questions</h3>
+<div class="body" style="display:block;visibility:visible">
+<div style="display:block;visibility:visible">We invite applicants to share their demographic background. If you choose to complete this survey, your responses may be used to identify areas of improvement in our hiring process.</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="4004632006-label" for="4004632006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">How would you describe your gender identity? (mark all that apply)</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-4004632006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container select__value-container--is-multi remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-4004632006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="4004632006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="4004632006-error" aria-invalid="false" aria-labelledby="4004632006-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-4004632006-placeholder 4004632006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="4004633006-label" for="4004633006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">How would you describe your racial/ethnic background? (mark all that apply)</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-4004633006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container select__value-container--is-multi remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-4004633006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="4004633006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="4004633006-error" aria-invalid="false" aria-labelledby="4004633006-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-4004633006-placeholder 4004633006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="4004634006-label" for="4004634006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">How would you describe your sexual orientation? (mark all that apply)</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-4004634006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container select__value-container--is-multi remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-4004634006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="4004634006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="4004634006-error" aria-invalid="false" aria-labelledby="4004634006-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-4004634006-placeholder 4004634006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="4004635006-label" for="4004635006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Do you identify as transgender?</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-4004635006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-4004635006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="4004635006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="4004635006-error" aria-invalid="false" aria-labelledby="4004635006-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-4004635006-placeholder 4004635006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="4004636006-label" for="4004636006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Do you have a disability or chronic condition (physical, visual, auditory, cognitive, mental, emotional, or other) that substantially limits one or more of your major life activities, including mobility, communication (seeing, hearing, speaking), and learning?</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-4004636006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-4004636006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="4004636006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="4004636006-error" aria-invalid="false" aria-labelledby="4004636006-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-4004636006-placeholder 4004636006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="4004637006-label" for="4004637006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Are you a veteran or active member of the United States Armed Forces?</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-4004637006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-4004637006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="4004637006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="4004637006-error" aria-invalid="false" aria-labelledby="4004637006-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-4004637006-placeholder 4004637006-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="eeoc__container body" style="display:block;visibility:visible">
+<div class="divider" role="separator" style="display:block;visibility:visible;width:701px;height:1px">
+</div>
+<div style="display:block;visibility:visible">
+<h2 class="section-header font-primary" style="display:block;visibility:visible">Voluntary Self-Identification</h2>
+<p style="display:block;visibility:visible">For government reporting purposes, we ask candidates to respond to the below self-identification survey.
+Completion of the form is entirely voluntary. Whatever your decision, it will not be considered in the hiring
+process or thereafter. Any information that you do provide will be recorded and maintained in a
+confidential file.</p>
+
+<p style="display:block;visibility:visible">As set forth in Sparkfund’s Equal Employment Opportunity policy,
+we do not discriminate on the basis of any protected group status under any applicable law.</p>
+</div>
+<div class="eeoc__question__wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="gender-label" for="gender" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Gender</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-gender-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-gender-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="gender" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="gender-error" aria-invalid="false" aria-labelledby="gender-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-gender-placeholder gender-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="eeoc__question__wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="hispanic_ethnicity-label" for="hispanic_ethnicity" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Are you Hispanic/Latino?</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-hispanic_ethnicity-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-hispanic_ethnicity-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="hispanic_ethnicity" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="hispanic_ethnicity-error" aria-invalid="false" aria-labelledby="hispanic_ethnicity-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-hispanic_ethnicity-placeholder hispanic_ethnicity-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<a class="link" target="_blank" href="https://job-boards.cdn.greenhouse.io/docs/2023/RaceEthnicityDefinitions.pdf" rel="noreferrer" style="display:inline;visibility:visible">Race &amp; Ethnicity Definitions</a>
+</div>
+<div style="display:block;visibility:visible">
+<p style="display:block;visibility:visible">
+  If you believe you belong to any of the categories of protected veterans listed below, please indicate by making the appropriate selection.
+  As a government contractor subject to the Vietnam Era Veterans Readjustment Assistance Act (VEVRAA), we request this information in order to measure
+  the effectiveness of the outreach and positive recruitment efforts we undertake pursuant to VEVRAA. Classification of protected categories
+  is as follows:
+</p>
+<p style="display:block;visibility:visible">A "disabled veteran" is one of the following: a veteran of the U.S. military, ground, naval or air service who is entitled to compensation (or who but for the receipt of military retired pay would be entitled to compensation) under laws administered by the Secretary of Veterans Affairs; or a person who was discharged or released from active duty because of a service-connected disability.</p>
+<p style="display:block;visibility:visible">A "recently separated veteran" means any veteran during the three-year period beginning on the date of such veteran's discharge or release from active duty in the U.S. military, ground, naval, or air service.</p>
+<p style="display:block;visibility:visible">An "active duty wartime or campaign badge veteran" means a veteran who served on active duty in the U.S. military, ground, naval or air service during a war, or in a campaign or expedition for which a campaign badge has been authorized under the laws administered by the Department of Defense.</p>
+<p style="display:block;visibility:visible">An "Armed forces service medal veteran" means a veteran who, while serving on active duty in the U.S. military, ground, naval or air service, participated in a United States military operation for which an Armed Forces service medal was awarded pursuant to Executive Order 12985.</p>
+</div>
+<div class="eeoc__question__wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="veteran_status-label" for="veteran_status" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Veteran Status</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-veteran_status-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-veteran_status-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" autocapitalize="none" autocomplete="off" autocorrect="off" id="veteran_status" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="veteran_status-error" aria-invalid="false" aria-labelledby="veteran_status-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-veteran_status-placeholder veteran_status-error" enterkeyhint="done" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="application--submit" style="display:flex;visibility:visible">
+<button type="submit" class="btn btn--pill" aria-disabled="false" style="display:block;visibility:visible;position:relative">Submit application</button>
+</div>
+</form>
+</main>
+</body>
+</html>

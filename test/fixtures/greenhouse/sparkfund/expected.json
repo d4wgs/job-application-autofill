@@ -1,0 +1,110 @@
+[
+ [
+  "filled",
+  "Email"
+ ],
+ [
+  "filled",
+  "First Name"
+ ],
+ [
+  "filled",
+  "Last Name"
+ ],
+ [
+  "filled",
+  "LinkedIn Profile"
+ ],
+ [
+  "filled",
+  "Phone"
+ ],
+ [
+  "filled",
+  "Preferred First Name"
+ ],
+ [
+  "filled",
+  "Resume/CV"
+ ],
+ [
+  "review",
+  "Are you Hispanic/Latino?"
+ ],
+ [
+  "review",
+  "Are you a veteran or active member of the United States Armed Forces?"
+ ],
+ [
+  "review",
+  "Country"
+ ],
+ [
+  "review",
+  "Cover Letter"
+ ],
+ [
+  "review",
+  "Degree"
+ ],
+ [
+  "review",
+  "Discipline"
+ ],
+ [
+  "review",
+  "Do you have a disability or chronic condition (physical, visual, auditory, cognitive, mental, emotional, or other) that substantially limits one or more of your"
+ ],
+ [
+  "review",
+  "Do you have experience applying financial concepts such as IRR, NPV, and project finance structures in financial modeling or analysis?"
+ ],
+ [
+  "review",
+  "Do you identify as transgender?"
+ ],
+ [
+  "review",
+  "Do you reside in New York City, NY?"
+ ],
+ [
+  "review",
+  "End date month"
+ ],
+ [
+  "review",
+  "End date year"
+ ],
+ [
+  "review",
+  "Gender"
+ ],
+ [
+  "review",
+  "How would you describe your gender identity? (mark all that apply)"
+ ],
+ [
+  "review",
+  "How would you describe your racial/ethnic background? (mark all that apply)"
+ ],
+ [
+  "review",
+  "How would you describe your sexual orientation? (mark all that apply)"
+ ],
+ [
+  "review",
+  "School"
+ ],
+ [
+  "review",
+  "Start date month"
+ ],
+ [
+  "review",
+  "Start date year"
+ ],
+ [
+  "review",
+  "Veteran Status"
+ ]
+]

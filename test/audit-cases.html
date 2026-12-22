@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audit cases (fake)</title>
+<style>
+  .box { display: inline-block; min-width: 160px; min-height: 24px; border: 1px solid #999; padding: 4px; }
+</style>
+</head>
+<body>
+<h1>Apply: Audit cases (fake)</h1>
+<form id="apply">
+  <p><label for="first">First Name</label> <input id="first" name="firstName"></p>
+  <p><label for="email">Email</label> <input id="email" type="email"></p>
+  <p><label for="typed">Favorite color</label> <input id="typed"></p>
+  <p><label for="start">Available start date</label> <input id="start" type="date"></p>
+
+  <!-- Site-drawn widgets with no ARIA role: the extension does not find these. -->
+  <p>Graduation date <span class="box react-datepicker__input-container" tabindex="0">MM/DD/YYYY</span></p>
+  <p>Cover letter <span class="box file-dropzone" tabindex="0">Drag a file here</span></p>
+  <p>Years of Python <span class="box" role="slider" aria-label="Years of Python" aria-valuenow="3" aria-valuemin="0" aria-valuemax="10" tabindex="0">3</span></p>
+  <p>Open to relocation <span class="box" role="switch" aria-checked="false" aria-label="Open to relocation" tabindex="0">Off</span></p>
+
+  <button type="submit">Submit application</button>
+</form>
+<script>
+  // Something you typed yourself: must never appear in the audit file.
+  document.getElementById("typed").value = "SECRET-TYPED-VALUE";
+</script>
+</body>
+</html>

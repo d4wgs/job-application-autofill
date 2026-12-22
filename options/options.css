@@ -1,0 +1,215 @@
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 16px 64px;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: #1c2430;
+  background: #f5f6f8;
+}
+
+section {
+  margin-bottom: 20px;
+  padding: 16px 20px 20px;
+  background: #fff;
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  font-weight: 400;
+  padding: 6px 10px;
+  border: 1px solid #aab2bd;
+  border-radius: 5px;
+  background: #fff;
+  color: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  cursor: pointer;
+  background: #eef1f5;
+}
+
+button:hover {
+  background: #e1e6ed;
+}
+
+button.danger {
+  color: #a31616;
+  border-color: #d89a9a;
+}
+
+.answer {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid #d9dde3;
+  border-radius: 6px;
+}
+
+.answer button {
+  justify-self: start;
+}
+
+.warning {
+  padding: 10px 12px;
+  background: #fff6da;
+  border: 1px solid #e4c65b;
+  border-radius: 6px;
+}
+
+#status {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  max-width: 420px;
+  margin: 0;
+  padding: 10px 14px;
+  color: #fff;
+  background: #1f6b3a;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#status.visible {
+  opacity: 1;
+}
+
+#status.error {
+  background: #a31616;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #e2e5e9;
+  overflow-wrap: anywhere;
+}
+
+td.actions {
+  white-space: nowrap;
+}
+
+td select,
+td button {
+  padding: 3px 8px;
+}
+
+#tracker-editor {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #d9dde3;
+  border-radius: 6px;
+}
+
+#edit-answer-list li,
+#edit-history li {
+  padding: 6px 0;
+  border-top: 1px solid #e2e5e9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#edit-answer-list,
+#edit-history {
+  padding-left: 0;
+  list-style: none;
+}
+
+.hint {
+  font-size: 13px;
+  color: #55606e;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.excel-box {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  background: #f5f8fc;
+  border: 1px solid #d9dde3;
+  border-radius: 6px;
+}
+
+.excel-box p {
+  margin: 4px 0 8px;
+}
+
+#excel-status.error {
+  color: #a31616;
+}

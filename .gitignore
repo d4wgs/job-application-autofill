@@ -1,0 +1,10 @@
+# Backups and resumes contain personal data. Never commit them.
+job-autofill-backup-*.json
+*.pdf
+__pycache__/
+*.docx
+*.xlsx
+
+# Private working notes
+HANDOFF.md
+.claude/

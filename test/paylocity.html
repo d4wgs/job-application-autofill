@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Paylocity stand-in</title></head>
+<body>
+<!-- Shaped like a Paylocity application (read 2026-12-10). No real data. -->
+<div class="form-group"><label>First Name<span><em> (required)</em></span></label><input id="info.firstName" type="text"></div>
+<div class="form-group"><label>Email Address</label><input id="info.email" type="text"></div>
+
+<label for="public-site-address-state"><span>State</span>
+  <div class="pcty-input-select-full-container" aria-expanded="false" aria-haspopup="listbox" aria-owns="state-list" id="state-wrapper">
+    <div class="input-select-input-single-value">Select a state</div>
+    <input id="public-site-address-state" type="text" aria-autocomplete="list">
+  </div>
+</label>
+<label for="public-site-address-city">City</label><input id="public-site-address-city" type="text">
+
+<div class="work-history-group">
+  <div class="form-group"><label>Company Name</label><input id="workHistory.companyName.0" type="text"></div>
+  <div class="form-group"><label>Position</label><input id="workHistory.position.0" type="text"></div>
+  <label for="public-candidate-work-history-address-0-city">City</label><input id="public-candidate-work-history-address-0-city" type="text">
+  <div class="form-group"><label>Start Date</label><div><input id="txt-workHistory-startDate-0" type="text" placeholder="MM/YYYY"></div></div>
+  <div class="form-group"><label>End Date</label><div><input id="txt-workHistory-endDate-0" type="text" placeholder="MM/YYYY"></div></div>
+</div>
+<div class="education-history-group">
+  <div class="form-group"><label>School Name</label><input id="educationHistory.name.0" type="text"></div>
+  <div class="form-group"><label>Area of Study</label><input id="educationHistory.areaOfStudy.0" type="text"></div>
+</div>
+
+<script>
+// The list: opens on the Down arrow, draws only the rows in view, and shows the
+// choice in place of the placeholder.
+const wrapper = document.getElementById("state-wrapper"), input = wrapper.querySelector("input");
+const shown = wrapper.querySelector(".input-select-input-single-value");
+const codes = "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS".split(" ");
+function close() { document.getElementById("state-list")?.remove(); wrapper.setAttribute("aria-expanded", "false"); }
+function draw(menu) {
+  const first = Math.floor(menu.scrollTop / 20);
+  menu.firstChild.replaceChildren(...codes.slice(first, first + 5).map((code, i) => {
+    const row = document.createElement("div");
+    row.setAttribute("role", "listitem"); row.title = row.textContent = code;
+    row.style.cssText = `position:absolute;top:${(first + i) * 20}px;height:20px`;
+    row.addEventListener("click", () => { shown.textContent = code; close(); });
+    return row;
+  }));
+}
+input.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowDown" || document.getElementById("state-list")) return;
+  const list = document.createElement("div"), menu = document.createElement("div");
+  list.id = "state-list"; list.tabIndex = -1; menu.className = "pcty-input-select__menu-list";
+  menu.style.cssText = "height:100px;overflow:auto;position:relative";
+  menu.append(Object.assign(document.createElement("div"), { style: `height:${codes.length * 20}px` }));
+  menu.addEventListener("scroll", () => draw(menu));
+  list.append(menu); document.body.append(list); wrapper.setAttribute("aria-expanded", "true"); draw(menu);
+});
+</script>
+</body></html>

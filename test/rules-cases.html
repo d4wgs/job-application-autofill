@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apply: matching rules (fake)</title>
+</head>
+<body>
+<h1>Apply: matching rules (fake)</h1>
+<!-- Wordings copied from real forms seen in Field audits (iCIMS, Workday, Freddie Mac,
+     Recruitee, Talentglade). Names and companies are fake. -->
+<form id="apply" onsubmit="window.__submitted = (window.__submitted || 0) + 1; return false;">
+  <h2>Resume</h2>
+  <p><label for="resume">Please upload your resume (Max size: 5 MB)</label>
+    <input id="resume" type="file" accept=".pdf,.doc,.docx"></p>
+
+  <h2>Contact</h2>
+  <p><label for="linkedin">LinkedIn profile <span>optional</span></label> <input id="linkedin"></p>
+  <p><label for="site">Portfolio or website <span>Optional</span></label> <input id="site"></p>
+  <p><label for="phoneType">Phone Device Type</label>
+    <select id="phoneType"><option>Please Select</option><option>Cellular</option><option>Phone</option><option>Corporate Cellular</option></select></p>
+  <p><label for="country">Country you live in</label>
+    <select id="country"><option></option><option>Canada</option><option>United States</option></select></p>
+
+  <h2>Questions</h2>
+  <p><label for="worked">Have you ever been an employee or contract worker at Example Employer?</label>
+    <select id="worked"><option></option><option>Yes</option><option>No</option></select></p>
+  <p><label for="auditor">Are you a current or former employee of Example Employer's current outside auditor, Example Audit LLP?</label>
+    <select id="auditor"><option></option><option>Yes</option><option>No</option></select></p>
+  <p><label for="sponsorType">Please indicate the type of sponsorship that you will need (e.g., H-1B, TN)</label>
+    <textarea id="sponsorType"></textarea></p>
+  <p><label for="sponsorYesNo">Will you now or in the future require sponsorship to work in the US?</label>
+    <textarea id="sponsorYesNo"></textarea></p>
+  <p><label for="salary">What are your salary expectations?</label> <input id="salary"></p>
+
+  <h2>Education</h2>
+  <p><label for="degree">What degree will you be graduating with?</label>
+    <select id="degree"><option></option><option>Bachelor of Arts</option><option>Bachelor of Science</option></select></p>
+  <p><label for="major">What are your major(s)?</label> <input id="major"></p>
+  <p><label for="gpa">What is your GPA?</label> <input id="gpa"></p>
+
+  <h2>Voluntary self-identification</h2>
+  <p><label for="race">Race</label>
+    <select id="race">
+      <option>-- Make a Selection --</option>
+      <option>Hispanic or Latino</option>
+      <option>Asian (Not Hispanic or Latino)</option>
+      <option>White (Not Hispanic or Latino)</option>
+      <option>Opt Out</option>
+    </select></p>
+
+  <button type="submit">Submit application</button>
+</form>
+
+<!-- Second round of audits: New York Life, BambooHR, iCIMS (Aon), Oracle (Goldman Sachs). -->
+<form id="apply2" onsubmit="window.__submitted = (window.__submitted || 0) + 1; return false;">
+  <h2>Position Specific Questions</h2>
+  <!-- New York Life marks every box "one-time-code" to stop browser autofill. -->
+  <p><label for="nylAddress">Address</label> <input id="nylAddress" autocomplete="one-time-code"></p>
+  <p><label for="nylCity">City</label> <input id="nylCity" autocomplete="one-time-code"></p>
+  <p><label for="nylZip">Zip/Post Code</label> <input id="nylZip" autocomplete="one-time-code"></p>
+  <p><label for="nylEmployer">Current Employer</label> <input id="nylEmployer" autocomplete="one-time-code"></p>
+  <p><label for="otp">Enter the code we sent you</label> <input id="otp" autocomplete="one-time-code"></p>
+  <p><input id="otpBare" autocomplete="one-time-code"></p>
+  <p><label for="nylState">County/State</label>
+    <select id="nylState"><option></option><option>Illinois</option><option>New Jersey</option></select></p>
+  <p><label for="aonWorked">Have you ever been employed or worked at Example Employer or any of its affiliates?</label>
+    <select id="aonWorked"><option></option><option>Yes</option><option>No</option></select></p>
+  <p><label for="pwc">Have you worked at PricewaterhouseCoopers (PwC) within the last 2 years?</label>
+    <select id="pwc"><option></option><option>Yes</option><option>No</option></select></p>
+  <p><label for="convicted">Have you been convicted of a crime? A background check will be completed.</label>
+    <select id="convicted"><option></option><option>Yes</option><option>No</option></select></p>
+  <p><label for="background">If you receive a job offer, are you willing to submit to a background check?</label>
+    <select id="background"><option></option><option>Yes</option><option>No</option></select></p>
+  <p><label for="drug">If you receive a job offer, are you willing to submit to a drug screen?</label>
+    <select id="drug"><option></option><option>Yes</option><option>No</option></select></p>
+
+  <h2>Contact Information</h2>
+  <p><label for="-1_PersonProfileFields.PhoneType">Type</label>
+    <select id="-1_PersonProfileFields.PhoneType"><option></option><option>Work</option><option>Home</option><option>Mobile</option><option>Other</option></select></p>
+  <p><label for="-1_PersonProfileFields.AddressType">Type</label>
+    <select id="-1_PersonProfileFields.AddressType"><option></option><option>Work</option><option>Home</option><option>Mailing</option><option>Other</option></select></p>
+  <p><label for="blog">Website, Blog or Portfolio</label> <input id="blog"></p>
+  <fieldset><legend>How did you hear about Example Employer?</legend>
+    <label><input type="radio" name="heard" value="LinkedIn"> LinkedIn</label>
+    <label><input type="radio" name="heard" value="University careers page"> University careers page</label>
+    <label><input type="radio" name="heard" value="Other"> Other</label>
+  </fieldset>
+
+  <h2>Self identification</h2>
+  <!-- BambooHR: a list button named "Gender –Select–" (label plus what it shows). -->
+  <p><span>Gender</span>
+    <button type="button" id="genderButton" aria-haspopup="listbox" aria-expanded="false" aria-label="Gender –Select–">–Select–</button>
+    <ul id="genderList" role="listbox" hidden>
+      <li role="option">Male</li><li role="option">Female</li><li role="option">Decline to answer</li>
+    </ul></p>
+  <p><label for="trans">Please indicate if you identify as Transgender.</label>
+    <select id="trans"><option></option><option>Yes</option><option>No</option><option>I don't wish to answer</option></select></p>
+  <p><label for="orientation">Please indicate your sexual orientation.</label>
+    <select id="orientation"><option></option><option>Heterosexual</option><option>Gay</option><option>I don't wish to answer</option></select></p>
+  <p><label for="pronouns">Pronouns matter. Please indicate your pronouns.</label>
+    <select id="pronouns"><option></option><option>He/Him</option><option>She/Her</option><option>They/Them</option></select></p>
+</form>
+
+<form id="apply3" onsubmit="window.__submitted = (window.__submitted || 0) + 1; return false;">
+  <h2>More questions</h2>
+  <p><label for="latest">Name of Latest Employer</label> <input id="latest"></p>
+  <p><label for="interned">Have you previously interned or worked at Example Employer?</label>
+    <select id="interned"><option></option><option>Yes</option><option>No</option></select></p>
+</form>
+<script>
+  window.__values = () => Object.fromEntries(
+    [...document.querySelectorAll("form input:not([type=file]):not([type=radio]), form select, form textarea")].map((el) => [el.id, el.value]));
+  window.__values2 = () => ({
+    heard: document.querySelector("input[name=heard]:checked")?.value || "",
+    gender: document.getElementById("genderButton").textContent,
+  });
+  window.__file = () => document.getElementById("resume").files.length;
+
+  const button = document.getElementById("genderButton");
+  const list = document.getElementById("genderList");
+  button.addEventListener("click", () => {
+    list.hidden = !list.hidden;
+    button.setAttribute("aria-expanded", String(!list.hidden));
+  });
+  for (const item of list.children) {
+    item.addEventListener("click", () => {
+      button.textContent = item.textContent;
+      button.setAttribute("aria-label", "Gender " + item.textContent);
+      list.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+    });
+  }
+</script>
+</body>
+</html>

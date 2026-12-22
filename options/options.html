@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Application Autofill: Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header>
+    <h1>Job Application Autofill</h1>
+    <p>Everything here is stored only in this browser. Changes save as you type.</p>
+  </header>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <main>
+    <section aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Basic profile</h2>
+      <div class="grid">
+        <label>First name <input data-profile="firstName" maxlength="500" autocomplete="off"></label>
+        <label>Middle name <input data-profile="middleName" maxlength="500" autocomplete="off"></label>
+        <label>Last name <input data-profile="lastName" maxlength="500" autocomplete="off"></label>
+        <label>Preferred name <input data-profile="preferredName" maxlength="500" autocomplete="off"></label>
+        <label>Email <input type="email" data-profile="email" maxlength="500" autocomplete="off"></label>
+        <label>Phone <input type="tel" data-profile="phone" maxlength="500" autocomplete="off"></label>
+        <label>LinkedIn URL <input type="url" data-profile="linkedinUrl" maxlength="500" autocomplete="off"></label>
+        <label>Website <input type="url" data-profile="websiteUrl" maxlength="500" autocomplete="off"></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="common-heading">
+      <h2 id="common-heading">Common application questions</h2>
+      <p>Asked on almost every application. Each answer is used for all role profiles.
+        Leave a box empty to skip that question.</p>
+      <div class="grid">
+        <label>Address line 1 <input data-profile="addressLine1" maxlength="500" autocomplete="off"></label>
+        <label>Address line 2 (apt, suite) <input data-profile="addressLine2" maxlength="500" autocomplete="off"></label>
+        <label>City <input data-profile="city" maxlength="500" autocomplete="off"></label>
+        <label>State <input data-profile="state" maxlength="500" autocomplete="off" placeholder="e.g. New York or NY"></label>
+        <label>ZIP or postal code <input data-profile="postalCode" maxlength="500" autocomplete="off"></label>
+        <label>Country <input data-profile="country" maxlength="500" autocomplete="off" placeholder="e.g. United States"></label>
+        <label>How did you hear about us? <input data-profile="howHeard" maxlength="500" autocomplete="off" placeholder="e.g. LinkedIn"></label>
+        <label>Country phone code <input data-profile="countryPhoneCode" maxlength="500" autocomplete="off" placeholder="e.g. United States of America (+1)"></label>
+        <label>Phone device type <input data-profile="phoneType" maxlength="500" autocomplete="off" placeholder="e.g. Mobile"></label>
+        <label>Have you worked for this company before? <input data-profile="previouslyEmployed" maxlength="500" autocomplete="off" placeholder="e.g. No"></label>
+      </div>
+      <p class="hint">"Worked for this company before" is left for you when the question names a
+        company in your work experience below.</p>
+      <p class="hint">Never filled, even with a saved answer, so you always answer them
+        yourself: work authorization, visa sponsorship, salary, criminal history, date of birth,
+        disability, veteran status, gender, race and ethnicity. For any other question, add a
+        saved answer to a role profile below.</p>
+    </section>
+
+    <section aria-labelledby="education-heading">
+      <h2 id="education-heading">Education</h2>
+      <div class="grid">
+        <label>School <input data-education="school" maxlength="500" autocomplete="off"></label>
+        <label>Degree <input data-education="degree" maxlength="500" autocomplete="off"></label>
+        <label>Major <input data-education="major" maxlength="500" autocomplete="off"></label>
+        <label>Start date (From) <input type="month" data-education="startDate"></label>
+        <label>Graduation date (To) <input type="month" data-education="graduationDate"></label>
+        <label>GPA <input data-education="gpa" maxlength="500" autocomplete="off"></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="experience-heading">
+      <h2 id="experience-heading">Work experience</h2>
+      <p>One entry per job, most recent first. Title, company, location and dates are shared by
+        all role profiles. Each role profile can have its own bullet points for a job (see Role
+        profiles below); the description here is the default.</p>
+      <div id="experience"></div>
+      <button type="button" id="add-experience">Add job</button>
+    </section>
+
+    <section aria-labelledby="languages-heading">
+      <h2 id="languages-heading">Languages</h2>
+      <p>Shared by all role profiles. On Workday, a Languages block is added and filled for each
+        one. Type each level exactly as the form shows it (for example Beginner, Intermediate or Fluent).</p>
+      <div id="languages"></div>
+      <button type="button" id="add-language">Add language</button>
+      <datalist id="language-levels">
+        <option value="Beginner"></option><option value="Intermediate"></option><option value="Fluent"></option>
+      </datalist>
+    </section>
+
+    <section aria-labelledby="sensitive-heading">
+      <h2 id="sensitive-heading">Sensitive answers</h2>
+      <p>Optional. Used for every role profile. A question is answered only if you fill in its box here;
+        an empty box leaves that question for you. Type each answer exactly as the form's option
+        reads (for example Yes, No, or the full veteran-status sentence). Filled sensitive questions
+        are marked in the results so you can check them. Salary and criminal-history questions are
+        always left for you.</p>
+      <div class="grid">
+        <label>Legally authorized to work here? <input data-sensitive="workAuthorized" maxlength="500" autocomplete="off" list="yes-no" placeholder="e.g. Yes"></label>
+        <label>Can submit identity and work-authorization verification? <input data-sensitive="workVerification" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Need visa sponsorship? <input data-sensitive="sponsorship" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>At least 18 years old? <input data-sensitive="over18" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Served in the Armed Forces? <input data-sensitive="armedForces" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Veteran status <input data-sensitive="veteran" maxlength="500" autocomplete="off" placeholder="e.g. I am not a veteran"></label>
+        <label>Race/Ethnicity (several: separate with ;) <input data-sensitive="race" maxlength="500" autocomplete="off" placeholder="e.g. Asian"></label>
+        <label>Hispanic or Latino? <input data-sensitive="hispanic" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Gender <input data-sensitive="gender" maxlength="500" autocomplete="off"></label>
+        <label>Disability status <input data-sensitive="disability" maxlength="500" autocomplete="off"></label>
+        <label>Identify as transgender? <input data-sensitive="transgender" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Sexual orientation <input data-sensitive="sexualOrientation" maxlength="500" autocomplete="off"></label>
+        <label>Pronouns <input data-sensitive="pronouns" maxlength="500" autocomplete="off" placeholder="e.g. He/Him"></label>
+        <label>Willing to submit to a background check? <input data-sensitive="backgroundCheck" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Willing to submit to a drug screen? <input data-sensitive="drugScreen" maxlength="500" autocomplete="off" list="yes-no"></label>
+      </div>
+      <datalist id="yes-no"><option value="Yes"></option><option value="No"></option></datalist>
+      <label class="inline"><input type="checkbox" id="tick-consent"> Tick terms and conditions,
+        consent and "I certify" boxes for me (Workday). Marketing and text-message sign-ups are never ticked.</label>
+    </section>
+
+    <section aria-labelledby="roles-heading">
+      <h2 id="roles-heading">Role profiles</h2>
+      <p>Each role profile has its own resume and saved answers.</p>
+
+      <form id="create-role" class="row">
+        <label>New role profile
+          <input id="new-role-name" maxlength="80" placeholder="e.g. Credit Analyst" autocomplete="off">
+        </label>
+        <button type="submit">Create</button>
+      </form>
+
+      <p id="no-roles" hidden>No role profiles yet. Create one above.</p>
+
+      <div id="role-area" hidden>
+        <div class="row">
+          <label>Editing profile <select id="role-select"></select></label>
+        </div>
+
+        <form id="rename-role" class="row">
+          <label>Name <input id="role-name" maxlength="80" autocomplete="off"></label>
+          <button type="submit">Rename</button>
+          <button type="button" id="duplicate-role">Duplicate</button>
+          <button type="button" id="delete-role" class="danger">Delete profile</button>
+        </form>
+
+        <h3>Resume (PDF, up to 10 MB)</h3>
+        <p id="resume-info"></p>
+        <div class="row">
+          <label><span id="resume-input-label">Choose a PDF</span>
+            <input type="file" id="resume-input" accept=".pdf,application/pdf">
+          </label>
+          <button type="button" id="download-resume">Download copy</button>
+          <button type="button" id="remove-resume" class="danger">Remove resume</button>
+        </div>
+
+        <h3>Job descriptions for this profile</h3>
+        <p>Bullet points for each job in your work experience, written for this kind of role.
+          Leave a box empty to use the job's default description.</p>
+        <div id="role-jobs"></div>
+
+        <h3>Saved answers</h3>
+        <p>Autofill will use an answer only when the question on the page matches exactly
+          (ignoring capitals, spacing and punctuation).</p>
+        <div id="answers"></div>
+        <button type="button" id="add-answer">Add answer</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="tracker-heading">
+      <h2 id="tracker-heading">Application tracker</h2>
+      <p>Add jobs with "Save to tracker" in the toolbar popup: one click saves the job.
+        Autofill never marks a job as applied; change the status yourself after you submit.</p>
+
+      <div class="excel-box">
+        <label class="inline"><input type="checkbox" id="excel-file"> Keep an Excel copy at
+          <code>Downloads\Job Applications\job-tracker.xlsx</code></label>
+        <p class="hint">Rewritten after every save, edit, status change or delete. Excel can't
+          be updated while the file is open in it, so close it first; nothing is lost if an update
+          fails. The file is not encrypted. Deleting all data leaves the file as it was.</p>
+        <p id="excel-status" class="hint"></p>
+        <button type="button" id="excel-now">Update Excel file now</button>
+      </div>
+
+
+      <div class="row">
+        <label>Show <select id="tracker-filter"><option value="">All statuses</option></select></label>
+        <button type="button" id="export-csv">Export CSV</button>
+      </div>
+      <p id="tracker-count"></p>
+
+      <div class="table-wrap">
+        <table id="tracker-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Saved</th>
+              <th scope="col">Company</th>
+              <th scope="col">Job title</th>
+              <th scope="col">Status</th>
+              <th scope="col">Role profile</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="tracker-rows"></tbody>
+        </table>
+      </div>
+
+      <form id="tracker-editor" hidden>
+        <h3>Edit tracker entry</h3>
+        <div class="grid">
+          <label>Company <input id="edit-company" maxlength="500" autocomplete="off"></label>
+          <label>Job title <input id="edit-title" maxlength="500" autocomplete="off"></label>
+          <label>Job URL <input id="edit-url" type="url" maxlength="2000" autocomplete="off"></label>
+          <label>Status <select id="edit-status"></select></label>
+        </div>
+        <label>Notes <textarea id="edit-notes" rows="4" maxlength="20000"></textarea></label>
+        <p id="edit-snapshot"></p>
+        <details id="edit-answers">
+          <summary id="edit-answers-count"></summary>
+          <p class="hint">Filled by the extension at the time you saved. You may have changed
+            them on the page before submitting. Editing a role profile later does not change these.</p>
+          <ul id="edit-answer-list"></ul>
+        </details>
+        <details>
+          <summary>Status history</summary>
+          <ul id="edit-history"></ul>
+        </details>
+        <div class="row">
+          <button type="submit">Save changes</button>
+          <button type="button" id="edit-cancel">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="backup-heading">
+      <h2 id="backup-heading">Backup and data</h2>
+      <p class="warning"><strong>A backup file contains your personal data and resumes, and it is
+        not encrypted.</strong> Store it somewhere private. Do not email it, share it or put it
+        in a code repository.</p>
+      <div class="row">
+        <button type="button" id="export">Export backup</button>
+        <label>Import backup (replaces everything)
+          <input type="file" id="import-input" accept=".json,application/json">
+        </label>
+      </div>
+      <p id="persist-info"></p>
+      <button type="button" id="delete-all" class="danger">Delete all data</button>
+    </section>
+  </main>
+
+  <script src="../lib/storage.js"></script>
+  <script src="../lib/backup.js"></script>
+  <script src="../lib/tracker.js"></script>
+  <script src="../lib/excel.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

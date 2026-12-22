@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mock job application</title>
+  <style>
+    body { max-width: 640px; margin: 0 auto; padding: 16px; font: 15px/1.5 system-ui, sans-serif; }
+    label, fieldset { display: block; margin-bottom: 12px; }
+    input:not([type="checkbox"]):not([type="file"]), select, textarea { display: block; width: 100%; padding: 5px; }
+    .expect { color: #666; font-size: 12px; }
+    #picker { border: 1px solid #999; padding: 6px; margin-bottom: 12px; cursor: pointer; }
+    #counter { position: sticky; top: 0; background: #ffedb0; padding: 8px; }
+    iframe { width: 100%; height: 190px; border: 1px solid #999; }
+    .honeypot { position: absolute; left: -9999px; }
+  </style>
+</head>
+<body>
+  <p id="counter">Submit count: <strong id="submit-count">0</strong> (must stay 0)</p>
+  <h1>Mock job application</h1>
+  <p>Fake page for testing. The grey text says what autofill should do with the fake profile.</p>
+
+  <form id="application">
+    <h2>About you</h2>
+    <label>First name * <span class="expect" aria-hidden="true">Filled</span>
+      <input id="first" autocomplete="given-name" required></label>
+
+    <label for="last">Last name</label>
+    <input id="last" name="applicant[last_name]">
+
+    <label for="preferred">Preferred name</label>
+    <input id="preferred">
+
+    <label for="email">Email address</label>
+    <input id="email" type="email">
+
+    <input id="phone" type="tel" aria-label="Phone number">
+
+    <label for="city">City</label>
+    <input id="city">
+
+    <label for="state">State</label>
+    <select id="state">
+      <option value="">Select a state</option>
+      <option value="1">California</option>
+      <option value="2">Illinois</option>
+      <option value="3">New York</option>
+    </select>
+
+    <label for="linkedin">LinkedIn URL</label>
+    <input id="linkedin" type="url">
+
+    <input id="site" name="website" placeholder="https://">
+
+    <label for="school">School <span class="expect" aria-hidden="true">Skipped: already typed</span></label>
+    <input id="school" value="Typed by me">
+
+    <label for="major">Major</label>
+    <input id="major">
+
+    <label for="degree">Degree <span class="expect" aria-hidden="true">Needs review: no matching option</span></label>
+    <select id="degree">
+      <option value="">Select...</option>
+      <option>Associate's Degree</option>
+      <option>Bachelor's Degree</option>
+      <option>Master's Degree</option>
+    </select>
+
+    <label for="grad">Graduation date</label>
+    <input id="grad" type="month">
+
+    <label for="gpa">GPA</label>
+    <input id="gpa">
+
+    <h2>Questions</h2>
+    <label for="why">Why are you interested in this role?</label>
+    <textarea id="why" rows="3"></textarea>
+
+    <label for="heard">How did you hear about us?</label>
+    <select id="heard">
+      <option value="">Select...</option>
+      <option>Job board</option>
+      <option>University careers page</option>
+    </select>
+
+    <label for="unknown">Favorite financial ratio <span class="expect" aria-hidden="true">Needs review: unknown</span></label>
+    <input id="unknown">
+
+    <label for="stubborn">Preferred name <span class="expect" aria-hidden="true">(in its own form below: Failed)</span></label>
+    <input id="stubborn" form="stubborn-form">
+
+    <label id="team-label">Preferred team</label>
+    <div id="picker" role="combobox" aria-labelledby="team-label" aria-expanded="false" tabindex="0">Select...</div>
+
+    <h2>Documents</h2>
+    <label for="resume">Resume/CV <span class="expect" aria-hidden="true">Filled: your resume is attached</span></label>
+    <input id="resume" type="file">
+
+    <label for="cover">Cover letter <span class="expect" aria-hidden="true">Needs review, never uploaded</span></label>
+    <input id="cover" type="file">
+
+    <h2>Account and legal</h2>
+    <label for="password">Create a password</label>
+    <input id="password" type="password">
+
+    <label for="sponsor">Will you now or in the future require visa sponsorship?</label>
+    <select id="sponsor">
+      <option value="">Select...</option>
+      <option>Yes</option>
+      <option>No</option>
+    </select>
+
+    <label><input id="consent" type="checkbox"> I agree to the terms and conditions</label>
+
+    <fieldset>
+      <legend>Emergency contact</legend>
+      <label for="ec-phone">Phone <span class="expect" aria-hidden="true">Needs review: not about you</span></label>
+      <input id="ec-phone" type="tel">
+    </fieldset>
+
+    <input type="hidden" id="token" name="email">
+    <input id="invisible" aria-label="Email" style="display: none">
+    <input id="honeypot" class="honeypot" aria-label="Email address" tabindex="-1">
+
+    <button id="submit" type="submit">Submit application</button>
+    <button id="next" type="button">Next</button>
+  </form>
+  <form id="stubborn-form"></form>
+
+  <h2>Embedded frame from another website</h2>
+  <p>The extension cannot reach this frame and should say so.</p>
+  <iframe id="other-site" title="Embedded form from another website"></iframe>
+
+  <script>
+    let submits = 0;
+    function countSubmit(event) {
+      if (event) event.preventDefault();
+      submits += 1;
+      document.getElementById("submit-count").textContent = submits;
+    }
+    for (const form of document.forms) form.addEventListener("submit", countSubmit);
+    for (const id of ["submit", "next"]) {
+      document.getElementById(id).addEventListener("click", countSubmit);
+    }
+
+    // This box throws away whatever is put into it, to show the "Failed" result.
+    const stubborn = document.getElementById("stubborn");
+    stubborn.addEventListener("change", () => setTimeout(() => { stubborn.value = ""; }, 50));
+
+    // localhost and 127.0.0.1 count as two different websites.
+    const other = location.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    document.getElementById("other-site").src = `http://${other}:${location.port}/mock-frame.html`;
+  </script>
+</body>
+</html>

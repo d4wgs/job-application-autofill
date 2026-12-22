@@ -1,0 +1,40 @@
+{
+  "platform": "workday",
+  "source": "citi.wd5.myworkdayjobs.com (application flow, step pages)",
+  "captured": "2026-12-02",
+  "note": "Structure only, read from a signed-in application. Every typed value, selection, checked state, email address and selected-item text was removed before saving. Classes, styles and scripts removed.",
+  "steps": [
+    "My Information",
+    "My Experience",
+    "Application Questions 1 of 2",
+    "Application Questions 2 of 2",
+    "Voluntary Disclosures",
+    "Review"
+  ],
+  "files": {
+    "my-information.html": "Step 1 form (applyFlowPage)",
+    "dropdown-state-open.html": "Popup list shown after clicking the State button (button[aria-haspopup=listbox])",
+    "source-prompt-categories.html": "Popup after clicking 'How Did You Hear About Us?': categories, each opens a sub-list",
+    "source-prompt-social-media.html": "Sub-list after clicking the Social Media category: radio options",
+    "my-experience.html": "Step 2 form: 3 work experience blocks, 1 education block, languages, resume, websites (structure only; Workday had pre-filled them from the resume)",
+    "school-search-results.html": "School search popup after typing a public school name and pressing Enter: radio options",
+    "application-questions-2.html": "Step 4 (read 2026-12-02): two Yes/No dropdowns, 18 or older and Armed Forces service; labels are richText inside legend",
+    "voluntary-disclosures.html": "Step 5 (read 2026-12-02): Race/Ethnicity checkbox list (6 boxes, labels end '(United States of America)'), Hispanic or Latino / Gender / Veterans Status dropdowns, Terms and Conditions consent checkbox. Rebuilt from the read structure: legal text removed, 5 of the 6 race checkbox ids replaced, dropdown wrappers follow the standard Workday pattern.",
+    "languages-section.html": "Languages section with one block (read 2026-12-02 from a block the applicant had filled; selections reset to Select One, checkbox unticked)"
+  },
+  "observed": [
+    "Synthetic typing plus Enter in the prompt search box did not run a search; clicking categories and options did work.",
+    "Escape closes both kinds of popup without changing the selection.",
+    "The popup list is rendered outside the form, at the end of the page.",
+    "Tested only in a temporary empty block added with 'Add Another' and deleted afterwards.",
+    "Text boxes, textarea and year boxes keep a value set with the native setter plus an input event.",
+    "Month box: set it without blurring right away; Workday moves focus to the year box by itself. Blurring at once lost the month.",
+    "School search: set the text, fire input, then keydown Enter; results arrive as promptOption items with radio inputs. Clicking one adds a pill to selectedItemList.",
+    "Degree is a button[aria-haspopup=listbox]; options use short names (B.S., B.A., M.S., MBA, ...). Clicking the option sets it and closes the list.",
+    "'I currently work here' is a native checkbox; ticking it removes the To date boxes.",
+    "Block Delete buttons have no data-automation-id; their text is 'Delete'. Deleting raised no confirm box.",
+    "Education From/To are year-only boxes on this employer; work experience dates are month + year.",
+    "An empty Education or Languages section shows only an 'Add' button (screenshot from the applicant); after a block exists it reads 'Add Another'.",
+    "Languages block: Language dropdown (name=language, 134 options incl. English), 'I am fluent in this language.' checkbox (name=native), Reading/Speaking/Writing dropdowns with coded names; levels are Beginner, Fluent, Intermediate."
+  ]
+}

@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: onbe-embedded</title>
+</head>
+<body>
+<main>
+<form method="get" id="application-form" class="application--form" data-discover="true" style="display:flex;visibility:visible">
+<div class="application--questions" style="display:flex;visibility:visible">
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="first_name-label" for="first_name" class="label label" style="display:block;visibility:visible;overflow:hidden">First Name<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<input id="first_name" class="input input__single-line" aria-label="First Name" aria-describedby="first_name-description first_name-error first_name-help" aria-invalid="false" aria-errormessage="first_name-error" aria-required="true" type="text" maxlength="255" autocomplete="given-name" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="last_name-label" for="last_name" class="label label" style="display:block;visibility:visible;overflow:hidden">Last Name<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<input id="last_name" class="input input__single-line" aria-label="Last Name" aria-describedby="last_name-description last_name-error last_name-help" aria-invalid="false" aria-errormessage="last_name-error" aria-required="true" type="text" maxlength="255" autocomplete="family-name" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="email-label" for="email" class="label label" style="display:block;visibility:visible;overflow:hidden">Email<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<input id="email" class="input input__single-line" aria-label="Email" aria-describedby="email-description email-error email-help" aria-invalid="false" aria-errormessage="email-error" aria-required="true" type="text" maxlength="255" autocomplete="email" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div style="display:block;visibility:visible">
+<fieldset class="phone-input" style="display:flex;visibility:visible">
+<legend class="visually-hidden" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Phone</legend>
+<div class="phone-input__country" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="country-label" for="country" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Country<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-country-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-country-placeholder" style="display:block;visibility:visible;width:71px;height:0px">
+</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" style="display:block;visibility:visible;overflow:clip" autocapitalize="none" autocomplete="off" autocorrect="off" id="country" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="country-error" aria-invalid="false" aria-labelledby="country-label" aria-required="true" role="combobox" aria-activedescendant="" aria-describedby="react-select-country-placeholder" enterkeyhint="done">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+<input required="" tabindex="-1" aria-hidden="true" class="remix-css-1a0ro4n-requiredInput" value="" style="display:block;visibility:visible;opacity:0;position:absolute;overflow:clip">
+</div>
+</div>
+</div>
+</div>
+<div class="phone-input__phone" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="phone-label" for="phone" class="label label" style="display:block;visibility:visible;overflow:hidden">Phone<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<input id="phone" class="input input__single-line" aria-label="Phone" aria-describedby="phone-description phone-error phone-help" aria-invalid="false" aria-errormessage="phone-error" aria-required="true" type="tel" maxlength="255" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+</fieldset>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div role="group" aria-labelledby="upload-label-resume" aria-required="true" class="file-upload" style="display:block;visibility:visible">
+<div id="upload-label-resume" class="label upload-label" style="display:block;visibility:visible;overflow:hidden">Resume/CV<span class="required" style="display:inline;visibility:visible">*</span>
+</div>
+<div class="file-upload__wrapper" style="display:flex;visibility:visible">
+<div class="button-container" style="display:block;visibility:visible">
+<div class="secondary-button" style="display:block;visibility:visible">
+<div style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" style="display:inline-block;visibility:visible;position:relative">Attach</button>
+<label class="visually-hidden" for="resume" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Attach</label>
+<input id="resume" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf" style="display:block;visibility:visible;position:absolute;overflow:clip;width:1px;height:1px">
+</div>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" data-testid="resume-dropbox" style="display:inline-block;visibility:visible;position:relative">Dropbox</button>
+</div>
+<div class="secondary-button" style="display:block;visibility:visible">
+<div style="display:block;visibility:visible">
+<button type="button" class="btn btn--pill" data-testid="resume-text" style="display:inline-block;visibility:visible;position:relative">Enter manually</button>
+<label class="visually-hidden" for="resume_text" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">Enter manually</label>
+</div>
+</div>
+<p id="accepted-filetypes" class="file-upload__filetypes" style="display:block;visibility:visible">Accepted file types: pdf, doc, docx, txt, rtf</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="application--questions" style="display:flex;visibility:visible">
+<hr style="display:block;visibility:visible;overflow:hidden;width:661px;height:1px">
+<div class="field-wrapper" style="display:block;visibility:visible">
+<fieldset class="checkbox" id="question_7575019006[]" aria-required="true" style="display:block;visibility:visible">
+<legend class="label checkbox__description" style="display:block;visibility:visible;overflow:hidden">Which department are you interested in?<!-- --> <span class="required" style="display:inline;visibility:visible">*</span>
+</legend>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872472006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872472006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872472006" style="display:block;visibility:visible">Admin</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872473006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872473006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872473006" style="display:block;visibility:visible">Legal</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872474006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872474006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872474006" style="display:block;visibility:visible">Marketing</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872475006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872475006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872475006" style="display:block;visibility:visible">Client</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872476006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872476006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872476006" style="display:block;visibility:visible">Sales</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872477006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872477006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872477006" style="display:block;visibility:visible">Operations</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872478006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872478006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872478006" style="display:block;visibility:visible">People</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872479006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872479006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872479006" style="display:block;visibility:visible">Finance</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872480006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872480006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872480006" style="display:block;visibility:visible">Technology</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="Which department are you interested in?" required="" type="checkbox" id="question_7575019006[]_12872481006" name="question_7575019006[]" aria-describedby="question_7575019006[]-description question_7575019006[]-error" aria-invalid="false" aria-errormessage="question_7575019006[]-error" value="12872481006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7575019006[]_12872481006" style="display:block;visibility:visible">Product</label>
+</div>
+</fieldset>
+</div>
+<div class="field-wrapper field-wrapper--multiline" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper input-wrapper__multi-line" style="display:block;visibility:visible;position:relative">
+<label id="question_7623016006-label" for="question_7623016006" class="label label" style="display:block;visibility:visible;overflow:hidden">What has sparked your interest in a role at Onbe?</label>
+<textarea id="question_7623016006" class="input input__multi-line" aria-label="What has sparked your interest in a role at Onbe?" aria-describedby="question_7623016006-description question_7623016006-error question_7623016006-help" aria-invalid="false" aria-errormessage="question_7623016006-error" aria-required="false" rows="4" style="display:block;visibility:visible;overflow:auto">
+</textarea>
+</div>
+</div>
+</div>
+<div class="field-wrapper field-wrapper--multiline" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper input-wrapper__multi-line" style="display:block;visibility:visible;position:relative">
+<label id="question_7623018006-label" for="question_7623018006" class="label label" style="display:block;visibility:visible;overflow:hidden">Tell us a bit about your career and what next steps you're looking to take in your future career endeavors.</label>
+<textarea id="question_7623018006" class="input input__multi-line" aria-label="Tell us a bit about your career and what next steps you're looking to take in your future career endeavors." aria-describedby="question_7623018006-description question_7623018006-error question_7623018006-help" aria-invalid="false" aria-errormessage="question_7623018006-error" aria-required="false" rows="4" style="display:block;visibility:visible;overflow:auto">
+</textarea>
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<fieldset class="checkbox" id="question_7570611006[]" aria-required="true" style="display:block;visibility:visible">
+<legend class="label checkbox__description" style="display:block;visibility:visible;overflow:hidden">What is your preferred office location? <!-- --> <span class="required" style="display:inline;visibility:visible">*</span>
+</legend>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="What is your preferred office location? " required="" type="checkbox" id="question_7570611006[]_12911223006" name="question_7570611006[]" aria-describedby="question_7570611006[]-description question_7570611006[]-error" aria-invalid="false" aria-errormessage="question_7570611006[]-error" value="12911223006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7570611006[]_12911223006" style="display:block;visibility:visible">Buffalo Grove, IL (hybrid, 2 days/week onsite)</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="What is your preferred office location? " required="" type="checkbox" id="question_7570611006[]_12911224006" name="question_7570611006[]" aria-describedby="question_7570611006[]-description question_7570611006[]-error" aria-invalid="false" aria-errormessage="question_7570611006[]-error" value="12911224006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7570611006[]_12911224006" style="display:block;visibility:visible">Conshohocken, PA (hybrid, 2 days/week onsite)</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="What is your preferred office location? " required="" type="checkbox" id="question_7570611006[]_12911225006" name="question_7570611006[]" aria-describedby="question_7570611006[]-description question_7570611006[]-error" aria-invalid="false" aria-errormessage="question_7570611006[]-error" value="12911225006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7570611006[]_12911225006" style="display:block;visibility:visible">Plano, TX (hybrid, 2 days/week onsite)</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="What is your preferred office location? " required="" type="checkbox" id="question_7570611006[]_12911226006" name="question_7570611006[]" aria-describedby="question_7570611006[]-description question_7570611006[]-error" aria-invalid="false" aria-errormessage="question_7570611006[]-error" value="12911226006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7570611006[]_12911226006" style="display:block;visibility:visible">Atlanta, GA (remote hub)</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="What is your preferred office location? " required="" type="checkbox" id="question_7570611006[]_12911227006" name="question_7570611006[]" aria-describedby="question_7570611006[]-description question_7570611006[]-error" aria-invalid="false" aria-errormessage="question_7570611006[]-error" value="12911227006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7570611006[]_12911227006" style="display:block;visibility:visible">Boston, MA (remote hub)</label>
+</div>
+<div class="checkbox__wrapper" style="display:flex;visibility:visible">
+<div class="checkbox__input" style="display:block;visibility:visible;position:relative">
+<input description="What is your preferred office location? " required="" type="checkbox" id="question_7570611006[]_12911228006" name="question_7570611006[]" aria-describedby="question_7570611006[]-description question_7570611006[]-error" aria-invalid="false" aria-errormessage="question_7570611006[]-error" value="12911228006" style="display:inline-block;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</div>
+<label for="question_7570611006[]_12911228006" style="display:block;visibility:visible">Remote (not ATL or BOS)</label>
+</div>
+</fieldset>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="question_7628230006-label" for="question_7628230006" class="label label" style="display:block;visibility:visible;overflow:hidden">If you are looking for remote outside of ATL/BOS, please share your location (city, state). </label>
+<input id="question_7628230006" class="input input__single-line" aria-label="If you are looking for remote outside of ATL/BOS, please share your location (city, state). " aria-describedby="question_7628230006-description question_7628230006-error question_7628230006-help" aria-invalid="false" aria-errormessage="question_7628230006-error" aria-required="false" type="text" maxlength="255" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+<div class="field-wrapper field-wrapper--multiline" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper input-wrapper__multi-line" style="display:block;visibility:visible;position:relative">
+<label id="question_7623017006-label" for="question_7623017006" class="label label" style="display:block;visibility:visible;overflow:hidden">What is your desired compensation?</label>
+<textarea id="question_7623017006" class="input input__multi-line" aria-label="What is your desired compensation?" aria-describedby="question_7623017006-description question_7623017006-error question_7623017006-help" aria-invalid="false" aria-errormessage="question_7623017006-error" aria-required="false" rows="4" style="display:block;visibility:visible;overflow:auto">
+</textarea>
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="question_7569639006-label" for="question_7569639006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Will you now, or in the future, require sponsorship for employment visa status (e.g. H-1B visa status)?<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-question_7569639006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-question_7569639006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" style="display:block;visibility:visible;overflow:clip" autocapitalize="none" autocomplete="off" autocorrect="off" id="question_7569639006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="question_7569639006-error" aria-invalid="false" aria-labelledby="question_7569639006-label" aria-required="true" role="combobox" aria-activedescendant="" aria-describedby="react-select-question_7569639006-placeholder" enterkeyhint="done">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+<input required="" tabindex="-1" aria-hidden="true" class="remix-css-1a0ro4n-requiredInput" value="" style="display:block;visibility:visible;opacity:0;position:absolute;overflow:clip">
+</div>
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="question_7569640006-label" for="question_7569640006" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Are you legally authorized to work in the United States?<span aria-hidden="true" style="display:inline;visibility:visible">*</span>
+</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-question_7569640006-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-question_7569640006-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" style="display:block;visibility:visible;overflow:clip" autocapitalize="none" autocomplete="off" autocorrect="off" id="question_7569640006" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="question_7569640006-error" aria-invalid="false" aria-labelledby="question_7569640006-label" aria-required="true" role="combobox" aria-activedescendant="" aria-describedby="react-select-question_7569640006-placeholder" enterkeyhint="done">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+<input required="" tabindex="-1" aria-hidden="true" class="remix-css-1a0ro4n-requiredInput" value="" style="display:block;visibility:visible;opacity:0;position:absolute;overflow:clip">
+</div>
+</div>
+</div>
+</div>
+<div class="field-wrapper" style="display:block;visibility:visible">
+<div class="text-input-wrapper" style="display:inline-flex;visibility:visible">
+<div class="input-wrapper" style="display:block;visibility:visible;position:relative">
+<label id="question_7569643006-label" for="question_7569643006" class="label label" style="display:block;visibility:visible;overflow:hidden">LinkedIn Profile</label>
+<input id="question_7569643006" class="input input__single-line" aria-label="LinkedIn Profile" aria-describedby="question_7569643006-description question_7569643006-error question_7569643006-help" aria-invalid="false" aria-errormessage="question_7569643006-error" aria-required="false" type="text" maxlength="255" style="display:block;visibility:visible;overflow:clip">
+</div>
+</div>
+</div>
+</div>
+<div class="eeoc__container body" style="display:block;visibility:visible">
+<div class="divider" role="separator" style="display:block;visibility:visible;width:661px;height:1px">
+</div>
+<div style="display:block;visibility:visible">
+<h2 class="section-header font-primary" style="display:block;visibility:visible">Voluntary Self-Identification</h2>
+<p style="display:block;visibility:visible">For government reporting purposes, we ask candidates to respond to the below self-identification survey.
+Completion of the form is entirely voluntary. Whatever your decision, it will not be considered in the hiring
+process or thereafter. Any information that you do provide will be recorded and maintained in a
+confidential file.</p>
+
+<p style="display:block;visibility:visible">As set forth in Onbe’s Equal Employment Opportunity policy,
+we do not discriminate on the basis of any protected group status under any applicable law.</p>
+</div>
+<div class="eeoc__question__wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="gender-label" for="gender" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Gender</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-gender-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-gender-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" style="display:block;visibility:visible;overflow:clip" autocapitalize="none" autocomplete="off" autocorrect="off" id="gender" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="gender-error" aria-invalid="false" aria-labelledby="gender-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-gender-placeholder" enterkeyhint="done">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="eeoc__question__wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="hispanic_ethnicity-label" for="hispanic_ethnicity" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Are you Hispanic/Latino?</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-hispanic_ethnicity-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-hispanic_ethnicity-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" style="display:block;visibility:visible;overflow:clip" autocapitalize="none" autocomplete="off" autocorrect="off" id="hispanic_ethnicity" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="hispanic_ethnicity-error" aria-invalid="false" aria-labelledby="hispanic_ethnicity-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-hispanic_ethnicity-placeholder" enterkeyhint="done">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<a class="link" target="_blank" href="https://job-boards.cdn.greenhouse.io/docs/2023/RaceEthnicityDefinitions.pdf" rel="noreferrer" style="display:inline;visibility:visible">Race &amp; Ethnicity Definitions</a>
+</div>
+<div style="display:block;visibility:visible">
+<p style="display:block;visibility:visible">
+  If you believe you belong to any of the categories of protected veterans listed below, please indicate by making the appropriate selection.
+  As a government contractor subject to the Vietnam Era Veterans Readjustment Assistance Act (VEVRAA), we request this information in order to measure
+  the effectiveness of the outreach and positive recruitment efforts we undertake pursuant to VEVRAA. Classification of protected categories
+  is as follows:
+</p>
+<p style="display:block;visibility:visible">A "disabled veteran" is one of the following: a veteran of the U.S. military, ground, naval or air service who is entitled to compensation (or who but for the receipt of military retired pay would be entitled to compensation) under laws administered by the Secretary of Veterans Affairs; or a person who was discharged or released from active duty because of a service-connected disability.</p>
+<p style="display:block;visibility:visible">A "recently separated veteran" means any veteran during the three-year period beginning on the date of such veteran's discharge or release from active duty in the U.S. military, ground, naval, or air service.</p>
+<p style="display:block;visibility:visible">An "active duty wartime or campaign badge veteran" means a veteran who served on active duty in the U.S. military, ground, naval or air service during a war, or in a campaign or expedition for which a campaign badge has been authorized under the laws administered by the Department of Defense.</p>
+<p style="display:block;visibility:visible">An "Armed forces service medal veteran" means a veteran who, while serving on active duty in the U.S. military, ground, naval or air service, participated in a United States military operation for which an Armed Forces service medal was awarded pursuant to Executive Order 12985.</p>
+</div>
+<div class="eeoc__question__wrapper" style="display:block;visibility:visible">
+<div class="select" style="display:block;visibility:visible">
+<div class="select__container" style="display:flex;visibility:visible">
+<label id="veteran_status-label" for="veteran_status" class="label select__label" style="display:block;visibility:visible;overflow:hidden">Veteran Status</label>
+<div class="select-shell remix-css-b62m3t-container" style="display:block;visibility:visible;position:relative">
+<span id="react-select-veteran_status-live-region" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<span aria-live="polite" aria-atomic="false" aria-relevant="additions text" role="log" class="remix-css-7pg0cj-a11yText" style="display:block;visibility:visible;position:absolute;overflow:hidden;width:1px;height:1px">
+</span>
+<div style="display:block;visibility:visible">
+<div class="select__control remix-css-13cymwt-control" style="display:flex;visibility:visible;position:relative">
+<div class="select__value-container remix-css-hlgwow" style="display:grid;visibility:visible;position:relative;overflow:hidden">
+<div class="select__placeholder remix-css-1jqq78o-placeholder" id="react-select-veteran_status-placeholder" style="display:block;visibility:visible">Select...</div>
+<div class="select__input-container remix-css-19bb58m" style="display:grid;visibility:visible">
+<input class="select__input" style="display:block;visibility:visible;overflow:clip" autocapitalize="none" autocomplete="off" autocorrect="off" id="veteran_status" spellcheck="false" tabindex="0" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-errormessage="veteran_status-error" aria-invalid="false" aria-labelledby="veteran_status-label" aria-required="false" role="combobox" aria-activedescendant="" aria-describedby="react-select-veteran_status-placeholder" enterkeyhint="done">
+</div>
+</div>
+<div class="select__indicators remix-css-1wy0on6" style="display:flex;visibility:visible;position:relative">
+<button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1" style="display:flex;visibility:visible">
+<svg aria-hidden="true">
+</svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="application--submit" style="display:flex;visibility:visible">
+<button type="submit" class="btn btn--pill" aria-disabled="false" style="display:block;visibility:visible;position:relative">Submit application</button>
+</div>
+</form>
+</main>
+</body>
+</html>

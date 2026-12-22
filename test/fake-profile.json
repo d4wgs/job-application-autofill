@@ -1,0 +1,153 @@
+{
+  "app": "job-autofill-helper",
+  "schemaVersion": 1,
+  "exportedAt": "2026-01-15T12:00:00.000Z",
+  "data": {
+    "profile": {
+      "firstName": "Alexandra",
+      "middleName": "Jordan",
+      "lastName": "Sample",
+      "preferredName": "Alex",
+      "email": "alex.sample@example.com",
+      "phone": "555-0100",
+      "addressLine1": "123 Example Street",
+      "addressLine2": "Apt 4",
+      "city": "Springfield",
+      "state": "IL",
+      "postalCode": "10001",
+      "country": "United States",
+      "linkedinUrl": "https://www.linkedin.com/in/example",
+      "websiteUrl": "https://example.com",
+      "howHeard": "University careers page",
+      "phoneType": "Mobile",
+      "countryPhoneCode": "United States of America (+1)",
+      "previouslyEmployed": "No"
+    },
+    "education": {
+      "school": "Example State University",
+      "degree": "Bachelor of Science",
+      "major": "Finance",
+      "startDate": "2023-09",
+      "graduationDate": "2027-05",
+      "gpa": "3.60"
+    },
+    "roleProfiles": [
+      {
+        "id": "fake-role-investment",
+        "name": "Investment Analyst",
+        "resume": {
+          "id": "fake-resume-investment",
+          "filename": "Alex-Sample-Investment-Resume.pdf",
+          "mimeType": "application/pdf",
+          "size": 621,
+          "addedAt": "2026-01-15T12:00:00.000Z"
+        },
+        "answers": [
+          {
+            "id": "fake-answer-investment-1",
+            "question": "Why are you interested in this role?",
+            "answer": "I enjoy researching companies and building valuation models. (Fake answer)"
+          },
+          {
+            "id": "fake-answer-investment-2",
+            "question": "How did you hear about us?",
+            "answer": "University careers page"
+          },
+          {
+            "id": "fake-answer-investment-3",
+            "question": "Will you now or in the future require visa sponsorship?",
+            "answer": "No"
+          }
+        ]
+      },
+      {
+        "id": "fake-role-credit",
+        "name": "Credit Analyst",
+        "resume": {
+          "id": "fake-resume-credit",
+          "filename": "Alex-Sample-Credit-Resume.pdf",
+          "mimeType": "application/pdf",
+          "size": 617,
+          "addedAt": "2026-01-15T12:00:00.000Z"
+        },
+        "answers": [
+          {
+            "id": "fake-answer-credit-1",
+            "question": "Why are you interested in this role?",
+            "answer": "I like assessing how likely a borrower is to repay. (Fake answer)"
+          },
+          {
+            "id": "fake-answer-credit-2",
+            "question": "How did you hear about us?",
+            "answer": "University careers page"
+          },
+          {
+            "id": "fake-answer-credit-3",
+            "question": "Will you now or in the future require visa sponsorship?",
+            "answer": "No"
+          }
+        ]
+      }
+    ],
+    "activeRoleProfileId": "fake-role-investment",
+    "tracker": [
+      {
+        "id": "fake-tracker-1",
+        "company": "Example Capital",
+        "jobTitle": "Investment Analyst",
+        "url": "https://example.com/jobs/1",
+        "roleProfileName": "Investment Analyst",
+        "resumeFilename": "Alex-Sample-Investment-Resume.pdf",
+        "answersUsed": [
+          {
+            "label": "First Name",
+            "value": "Alexandra"
+          }
+        ],
+        "dateSaved": "2026-01-15T12:00:00.000Z",
+        "status": "Saved",
+        "notes": "Fake entry for testing."
+      }
+    ],
+    "experience": [
+      {
+        "id": "fake-job-1",
+        "jobTitle": "Finance Intern",
+        "company": "Example Capital Partners",
+        "location": "Springfield, IL",
+        "startDate": "2025-06",
+        "endDate": "2025-08",
+        "current": false,
+        "description": "Built fake comparable company analyses.\nUpdated a sample three-statement model."
+      },
+      {
+        "id": "fake-job-2",
+        "jobTitle": "Teaching Assistant",
+        "company": "Example State University",
+        "location": "Springfield, IL",
+        "startDate": "2024-09",
+        "endDate": "",
+        "current": true,
+        "description": "Held weekly office hours for a fake corporate finance course."
+      }
+    ]
+  },
+  "resumes": [
+    {
+      "id": "fake-resume-investment",
+      "filename": "Alex-Sample-Investment-Resume.pdf",
+      "mimeType": "application/pdf",
+      "size": 621,
+      "addedAt": "2026-01-15T12:00:00.000Z",
+      "base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA3NyA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcyMCBUZCAoRkFLRSBSRVNVTUUgLSBBbGV4IFNhbXBsZSAtIEludmVzdG1lbnQgQW5hbHlzdCkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzNjggMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo0MzgKJSVFT0YK"
+    },
+    {
+      "id": "fake-resume-credit",
+      "filename": "Alex-Sample-Credit-Resume.pdf",
+      "mimeType": "application/pdf",
+      "size": 617,
+      "addedAt": "2026-01-15T12:00:00.000Z",
+      "base64": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA3MyA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDcyIDcyMCBUZCAoRkFLRSBSRVNVTUUgLSBBbGV4IFNhbXBsZSAtIENyZWRpdCBBbmFseXN0KSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDM2NCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQzNAolJUVPRgo="
+    }
+  ]
+}

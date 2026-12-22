@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Autofill edge cases</title>
+</head>
+<body>
+  <p>Used by test_m2.py. Submit count: <span id="submit-count">0</span></p>
+
+  <form id="main">
+    <!-- A page that submits itself when a value changes. It must be stopped. -->
+    <label for="auto-submit">First name</label>
+    <input id="auto-submit">
+
+    <!-- Behaves like a framework input that tracks the value itself. -->
+    <label for="tracked">Last name</label>
+    <input id="tracked">
+
+    <label for="short">City</label>
+    <input id="short" maxlength="3">
+
+    <label for="locked">Major</label>
+    <input id="locked" readonly>
+
+    <label for="a">Email</label>
+    <input id="a" type="email">
+    <label for="b">Email</label>
+    <input id="b" type="email">
+
+    <label for="conflict">Phone</label>
+    <input id="conflict" autocomplete="email">
+
+    <label for="company-site">Company website</label>
+    <input id="company-site" name="website">
+
+    <!-- Clears itself once after the first change, like a real embedded form did. -->
+    <label for="resets-once">LinkedIn URL</label>
+    <input id="resets-once">
+
+    <label for="rich">Why are you interested in this role?</label>
+    <div id="rich" contenteditable="true">&nbsp;</div>
+
+    <fieldset>
+      <legend>Preferred office</legend>
+      <label><input type="radio" name="office" value="a"> North</label>
+      <label><input type="radio" name="office" value="b"> South</label>
+    </fieldset>
+
+    <h2>Voluntary Self-Identification</h2>
+    <label for="eeo">Please select one</label>
+    <select id="eeo"><option value="">Select</option><option>Decline</option></select>
+
+    <div style="height: 0; overflow: hidden"><label>Preferred name <input id="collapsed"></label></div>
+    <div style="opacity: 0"><label>Preferred name <input id="transparent"></label></div>
+  </form>
+
+  <h2>Same-website frame</h2>
+  <iframe id="same" title="Same website frame" src="mock-frame.html" width="400" height="160"></iframe>
+
+  <script>
+    let submits = 0;
+    const form = document.getElementById("main");
+    form.addEventListener("submit", (event) => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      document.getElementById("submit-count").textContent = ++submits;
+    });
+    document.getElementById("auto-submit").addEventListener("change", () => form.requestSubmit());
+
+    const resets = document.getElementById("resets-once");
+    let resetDone = false;
+    resets.addEventListener("change", () => {
+      if (resetDone) return;
+      resetDone = true;
+      setTimeout(() => { resets.value = ""; }, 50);
+    });
+
+    const tracked = document.getElementById("tracked");
+    const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    let remembered = "";
+    window.noticed = "";
+    Object.defineProperty(tracked, "value", {
+      get() { return native.get.call(this); },
+      set(next) { remembered = next; native.set.call(this, next); },
+    });
+    // Like React: a change is only noticed if it bypassed the tracked setter.
+    tracked.addEventListener("input", () => {
+      if (tracked.value !== remembered) window.noticed = tracked.value;
+    });
+  </script>
+</body>
+</html>

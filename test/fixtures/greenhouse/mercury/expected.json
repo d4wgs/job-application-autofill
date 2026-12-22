@@ -1,0 +1,62 @@
+[
+ [
+  "filled",
+  "Email"
+ ],
+ [
+  "filled",
+  "First Name"
+ ],
+ [
+  "filled",
+  "Last Name"
+ ],
+ [
+  "filled",
+  "LinkedIn Profile"
+ ],
+ [
+  "filled",
+  "Location (City)"
+ ],
+ [
+  "filled",
+  "Phone"
+ ],
+ [
+  "filled",
+  "Resume/CV"
+ ],
+ [
+  "review",
+  "Country"
+ ],
+ [
+  "review",
+  "Cover Letter"
+ ],
+ [
+  "review",
+  "From where do you intend to work?"
+ ],
+ [
+  "review",
+  "Portfolio"
+ ],
+ [
+  "review",
+  "Upload anything"
+ ],
+ [
+  "review",
+  "Website"
+ ],
+ [
+  "review",
+  "Why Mercury?"
+ ],
+ [
+  "review",
+  "Will you now or at any time in the future require visa sponsorship?"
+ ]
+]

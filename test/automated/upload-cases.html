@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Resume upload cases</title>
+</head>
+<body>
+  <h1>Resume upload cases (used by test_m3.py)</h1>
+  <form id="main">
+    <!-- 1. A plain visible resume box. Should be filled. -->
+    <label for="visible-resume">Resume</label>
+    <input id="visible-resume" type="file" accept=".pdf">
+
+    <!-- 2. Hidden box behind an Attach button, group titled Resume/CV. Should be filled. -->
+    <div role="group" aria-labelledby="t2">
+      <div id="t2">Resume/CV*</div>
+      <button type="button">Attach</button>
+      <label for="styled-resume" style="position:absolute;left:-9999px">Attach</label>
+      <input id="styled-resume" type="file" style="position:absolute;left:-9999px;width:1px;height:1px" accept=".pdf,.doc">
+    </div>
+
+    <!-- 3. Hidden box, group NOT clearly a resume. Must stay empty and be left for review. -->
+    <div role="group" aria-labelledby="t3">
+      <div id="t3">Portfolio PDF</div>
+      <button type="button">Attach</button>
+      <input id="other-file" type="file" style="position:absolute;left:-9999px;width:1px;height:1px">
+    </div>
+
+    <!-- 4. Hidden cover letter. Never filled. -->
+    <div role="group" aria-labelledby="t4">
+      <div id="t4">Cover Letter</div>
+      <button type="button">Attach</button>
+      <input id="cover" type="file" style="position:absolute;left:-9999px;width:1px;height:1px">
+    </div>
+
+    <!-- 5. Hidden resume box whose whole group is invisible: no visible owner. Must stay empty. -->
+    <div role="group" aria-labelledby="t5" style="display:none">
+      <div id="t5">Resume</div>
+      <button type="button">Attach</button>
+      <input id="ghost-resume" type="file">
+    </div>
+
+    <!-- 6. Resume box that does not accept PDFs. Needs review. -->
+    <div role="group" aria-labelledby="t6">
+      <div id="t6">CV</div>
+      <button type="button">Attach</button>
+      <input id="docx-only" type="file" accept=".docx" style="position:absolute;left:-9999px;width:1px;height:1px">
+    </div>
+
+    <!-- 7. A file name is already shown, though the input is empty. Skipped. -->
+    <div role="group" aria-labelledby="t7">
+      <div id="t7">Resume</div>
+      <span>my-old-resume.pdf</span>
+      <button type="button">Remove</button>
+      <input id="already" type="file" style="position:absolute;left:-9999px;width:1px;height:1px">
+    </div>
+
+    <!-- 8. A page that throws the file away. Cannot be confirmed: Needs review. -->
+    <div role="group" aria-labelledby="t8">
+      <div id="t8">Upload your resume</div>
+      <button type="button">Attach</button>
+      <input id="discards" type="file" style="position:absolute;left:-9999px;width:1px;height:1px">
+    </div>
+
+    <button id="submit" type="submit">Submit application</button>
+  </form>
+  <script>
+    document.getElementById("main").addEventListener("submit", (event) => event.preventDefault());
+    const discards = document.getElementById("discards");
+    discards.addEventListener("change", () => setTimeout(() => { discards.value = ""; }, 20));
+  </script>
+</body>
+</html>

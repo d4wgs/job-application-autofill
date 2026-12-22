@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Widget test form — Example Employer</title>
+<!-- Stand-ins for the widget styles of common ATS, built from their public markup
+     patterns. Not copies of any site. Used by test/automated/test_widgets.py. -->
+<script>
+window.__watch = {submits: 0, clicks: []};
+addEventListener('submit', e => { e.preventDefault(); window.__watch.submits++; }, true);
+addEventListener('click', e => { const b = e.target.closest('button, [type=submit], a'); if (b) window.__watch.clicks.push((b.textContent || '').trim().slice(0, 30)); }, true);
+</script>
+<style>
+  body { font: 14px sans-serif; max-width: 720px; margin: 20px auto; }
+  .row { margin: 14px 0; }
+  label, .q { display: block; font-weight: bold; margin-bottom: 4px; }
+  .popup { position: absolute; background: #fff; border: 1px solid #888; list-style: none; margin: 0; padding: 0; z-index: 9; min-width: 240px; }
+  .popup [role="option"], .select__option { padding: 4px 8px; cursor: pointer; }
+  .select__control { border: 1px solid #888; display: flex; min-height: 30px; }
+  .select__value-container { flex: 1; display: grid; }
+  .select__placeholder, .select__single-value, .select__input-container { grid-area: 1 / 1; padding: 4px; }
+  [role="radio"], .ashby button { display: inline-block; border: 1px solid #888; padding: 4px 10px; margin-right: 6px; cursor: pointer; }
+  [role="radio"][aria-checked="true"], .ashby button._active { background: #335; color: #fff; }
+  .ProseMirror { border: 1px solid #888; min-height: 50px; padding: 4px; }
+</style>
+</head>
+<body>
+<h1>Analyst Intern</h1>
+<form id="apply" action="/never">
+
+  <div class="row"><label for="first">First Name</label><input id="first" name="first"></div>
+  <div class="row"><label for="email">Email</label><input id="email" type="email" name="email"></div>
+  <div class="row"><label for="company">Current Company</label><input id="company" name="company"></div>
+
+  <!-- Oracle-style: a box you type in; the list is added to the end of the page. -->
+  <div class="row"><label id="country-label" for="country">Country</label>
+    <input id="country" class="typeahead" role="combobox" aria-autocomplete="list" aria-expanded="false"
+      aria-labelledby="country-label" autocomplete="off" data-list="country" data-revert="1" data-strict="1"></div>
+  <div class="row"><label id="addr-label" for="addr">Address Line 1</label>
+    <input id="addr" class="typeahead" role="combobox" aria-autocomplete="list" aria-expanded="false"
+      aria-labelledby="addr-label" autocomplete="off" data-list="address" data-min="3"></div>
+  <div class="row"><label id="zip-label" for="zip">ZIP Code</label>
+    <input id="zip" class="typeahead" role="combobox" aria-autocomplete="list" aria-expanded="false"
+      aria-labelledby="zip-label" autocomplete="off" data-list="zip" data-min="3" data-revert="1" data-strict="1"></div>
+  <div class="row"><label id="city-label" for="city">City</label>
+    <input id="city" class="typeahead" role="combobox" aria-autocomplete="list" aria-expanded="false"
+      aria-labelledby="city-label" autocomplete="off" data-list="city" data-revert="1" data-strict="1"></div>
+  <div class="row"><label id="loc-label" for="loc">Location</label>
+    <input id="loc" class="typeahead" role="combobox" aria-autocomplete="list" aria-expanded="false"
+      aria-labelledby="loc-label" autocomplete="off" data-list="location" data-min="3"></div>
+  <div class="row"><label id="code-label" for="code">Country Phone Code</label>
+    <input id="code" class="typeahead" role="combobox" aria-autocomplete="list" aria-expanded="false"
+      aria-labelledby="code-label" autocomplete="off" data-list="code" data-revert="1"></div>
+
+  <!-- A list that loads a moment after you type (school search). -->
+  <div class="row"><label id="school-label" for="school">School</label>
+    <input id="school" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="school-list"
+      aria-labelledby="school-label" autocomplete="off">
+    <ul id="school-list" role="listbox" class="popup" hidden></ul></div>
+
+  <!-- react-select style: options have react-select ids and no role; the choice is drawn beside the box. -->
+  <div class="row"><label id="degree-label" for="degree">Degree</label>
+    <div class="select__container" id="degree-select">
+      <div class="select__control"><div class="select__value-container">
+        <div class="select__placeholder">Select...</div>
+        <div class="select__input-container"><input id="degree" role="combobox" aria-autocomplete="list"
+          aria-expanded="false" aria-haspopup="true" aria-labelledby="degree-label" autocomplete="off"></div>
+      </div></div>
+    </div></div>
+
+  <!-- SmartRecruiters style: a button that opens a list, inside a shadow root. -->
+  <div class="row"><x-select id="state-select" data-label="State"></x-select></div>
+
+  <!-- Lever style: plain radio buttons under a question. -->
+  <ul style="list-style:none;padding:0">
+    <li class="application-question row">
+      <div class="application-label"><div class="text">Phone type</div></div>
+      <div class="application-field"><ul style="list-style:none;padding:0">
+        <li><label><input type="radio" name="cards[0][field0]" value="Mobile"> Mobile</label></li>
+        <li><label><input type="radio" name="cards[0][field0]" value="Home"> Home</label></li>
+        <li><label><input type="radio" name="cards[0][field0]" value="Work"> Work</label></li>
+      </ul></div>
+    </li>
+  </ul>
+
+  <!-- Workable style: role="radio" cards. -->
+  <div class="row"><span id="heard-label" class="q">How did you hear about us?</span>
+    <div role="radiogroup" aria-labelledby="heard-label" id="heard">
+      <div role="radio" aria-checked="false" tabindex="0"><span>LinkedIn</span></div>
+      <div role="radio" aria-checked="false" tabindex="-1"><span>University careers page</span></div>
+      <div role="radio" aria-checked="false" tabindex="-1"><span>Friend</span></div>
+    </div></div>
+
+  <!-- Ashby style: Yes and No buttons with a hidden checkbox. -->
+  <div class="row ashby" id="prev"><label class="q" for="prev-box">Have you ever worked for Example Employer?</label>
+    <div><button type="button">Yes</button><button type="button">No</button></div>
+    <input type="checkbox" id="prev-box" name="prev" hidden></div>
+
+  <!-- Rich text editor (ProseMirror style). -->
+  <div class="row"><label id="why-label">Why are you interested in this role?</label>
+    <div id="why" class="ProseMirror" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="why-label"><p><br></p></div></div>
+
+  <!-- Several checkboxes, one question. No saved answer: left for you. -->
+  <fieldset class="row" id="offices"><legend>Which offices would you work from?</legend>
+    <label><input type="checkbox" name="offices[]" value="chi"> Chicago</label>
+    <label><input type="checkbox" name="offices[]" value="spr"> Springfield</label>
+    <label><input type="checkbox" name="offices[]" value="rem"> Remote</label>
+  </fieldset>
+
+  <!-- Oracle-style diversity section: one checkbox, a checkbox list, and a list
+       that only answers to the keyboard (no aria-activedescendant; the list marks the
+       focused option with a class). -->
+  <h3>Diversity Information</h3>
+  <div class="row"><span class="q">Ethnicity</span>
+    <label><input type="checkbox" id="hisp"> I am Hispanic or Latino.</label></div>
+  <div class="row" id="races"><span class="q">Select the races you identify with.</span>
+    <div><label><input type="checkbox" name="race" value="a"> American Indian or Alaska Native</label></div>
+    <div><label><input type="checkbox" name="race" value="b"> Asian</label></div>
+    <div><label><input type="checkbox" name="race" value="c"> Black or African American</label></div>
+    <div><label><input type="checkbox" name="race" value="d"> White</label></div>
+  </div>
+  <h3>Veteran Information</h3>
+  <div class="row"><label id="vet-label" for="vet">Veteran Status</label>
+    <input id="vet" role="combobox" readonly aria-expanded="false" aria-haspopup="listbox" aria-labelledby="vet-label" autocomplete="off">
+    <ul id="vet-list" role="listbox" class="popup" hidden>
+      <li role="option" tabindex="-1">Declines to Self-Identify</li>
+      <li role="option" tabindex="-1">Not a Protected Veteran</li>
+      <li role="option" tabindex="-1">Protected Veteran Declines to Self-Identify</li>
+    </ul></div>
+
+  <div class="row"><button type="button" id="next">Next</button> <button type="submit">Submit application</button></div>
+</form>
+
+<script>
+const LISTS = {
+  country: ["Canada", "United Kingdom", "United States", "United States Minor Outlying Islands"],
+  address: ["1 Main Street, Springfield", "99 Oak Avenue, Springfield"],
+  zip: ["10001 New York, NY", "10002 New York, NY", "10003 New York, NY"],
+  location: ["Springfield, IL, United States", "Springfield, MO, United States", "Springfield, MA, United States"],
+  code: ["Canada (+1)", "Mexico (+52)", "United Kingdom (+44)"],
+  city: ["Albany", "Buffalo", "New York"],
+  school: ["Example State University", "Example State College", "Springfield University"],
+  degree: ["Associate's Degree", "Bachelor of Arts (BA)", "Bachelor of Science (BS)", "Master's Degree"],
+  state: ["Illinois", "Indiana", "Iowa"],
+};
+window.__log = [];
+const filter = (list, text) => LISTS[list].filter(o => o.toLowerCase().includes(text.trim().toLowerCase()));
+
+// ---- Oracle-style typeahead: popup added to <body> on demand, removed on close ----
+let seq = 0;
+for (const input of document.querySelectorAll('.typeahead')) {
+  input.dataset.committed = "";
+  let popup = null;
+  const close = () => { if (popup) { popup.remove(); popup = null; } input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const open = () => {
+    const min = Number(input.dataset.min || 0);
+    const items = input.value.length >= min ? filter(input.dataset.list, input.value) : [];
+    close();
+    if (!items.length) return;
+    popup = document.createElement('ul');
+    popup.className = 'popup'; popup.id = input.id + '-popup-' + (++seq); popup.setAttribute('role', 'listbox');
+    const r = input.getBoundingClientRect();
+    popup.style.left = (r.left + scrollX) + 'px'; popup.style.top = (r.bottom + scrollY) + 'px';
+    items.forEach((text, i) => {
+      const li = document.createElement('li'); li.setAttribute('role', 'option'); li.id = popup.id + '-' + i;
+      if (input.dataset.strict) {
+        li.tabIndex = -1;
+        const inner = document.createElement('span'); inner.className = 'label'; inner.textContent = text; li.appendChild(inner);
+      } else li.textContent = text;
+      let downOnMe = false;
+      li.addEventListener('mousedown', e => { e.preventDefault(); downOnMe = true; });
+      li.addEventListener('click', e => {
+        // Strict lists take only a real-looking click: pressed on this option, left button, detail 1.
+        if (input.dataset.strict && (!downOnMe || e.detail !== 1 || e.button !== 0)) return;
+        input.value = input.dataset.list === 'zip' ? text.split(' ')[0] : text;
+        input.dataset.committed = input.value; window.__log.push(input.id + '=' + input.value); close();
+        if (input.id === 'zip') {
+          const city = document.getElementById('city');
+          city.value = city.dataset.committed = text.split(' ').slice(1).join(' ').split(',')[0];
+          city.readOnly = true; city.setAttribute('aria-readonly', 'true');
+        }
+      });
+      popup.appendChild(li);
+    });
+    document.body.appendChild(popup);
+    input.setAttribute('aria-controls', popup.id); input.setAttribute('aria-expanded', 'true');
+  };
+  input.addEventListener('input', () => { if (!input.readOnly) open(); });
+  input.addEventListener('click', () => { if (!input.readOnly) open(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const leave = () => {
+    close();
+    // Select-only boxes put back the last real choice when you leave without choosing.
+    if (input.dataset.revert && input.value !== input.dataset.committed) input.value = input.dataset.committed;
+  };
+  // Strict lists close the moment the box loses focus; others after a short delay.
+  input.addEventListener('blur', () => input.dataset.strict ? leave() : setTimeout(leave, 150));
+}
+
+// ---- School: the list exists but fills in 400 ms after typing ----
+{
+  const input = document.getElementById('school'), list = document.getElementById('school-list');
+  let committed = "", timer = null;
+  input.addEventListener('input', () => {
+    clearTimeout(timer); list.hidden = true; list.replaceChildren(); input.setAttribute('aria-expanded', 'false');
+    timer = setTimeout(() => {
+      for (const text of filter('school', input.value)) {
+        const li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = text;
+        li.addEventListener('click', () => { input.value = committed = text; list.hidden = true; list.replaceChildren(); input.setAttribute('aria-expanded', 'false'); });
+        list.appendChild(li);
+      }
+      list.hidden = !list.children.length; input.setAttribute('aria-expanded', String(!list.hidden));
+    }, 400);
+  });
+  input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; if (input.value !== committed) input.value = committed; }, 150));
+}
+
+// ---- react-select style ----
+{
+  const holder = document.getElementById('degree-select'), input = document.getElementById('degree');
+  const values = holder.querySelector('.select__value-container');
+  let menu = null;
+  const close = () => { menu?.remove(); menu = null; input.setAttribute('aria-expanded', 'false'); };
+  const open = () => {
+    close();
+    const items = filter('degree', input.value);
+    menu = document.createElement('div'); menu.className = 'select__menu';
+    items.forEach((text, i) => {
+      const div = document.createElement('div'); div.className = 'select__option'; div.id = 'react-select-7-option-' + i; div.textContent = text;
+      div.addEventListener('mousedown', e => e.preventDefault());
+      div.addEventListener('click', () => {
+        values.querySelector('.select__placeholder, .select__single-value')?.remove();
+        const shown = document.createElement('div'); shown.className = 'select__single-value'; shown.textContent = text;
+        values.prepend(shown); input.value = ''; close();
+      });
+      menu.appendChild(div);
+    });
+    holder.appendChild(menu); input.setAttribute('aria-expanded', 'true');
+  };
+  input.addEventListener('input', open);
+  input.addEventListener('mousedown', open);
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  input.addEventListener('blur', () => setTimeout(() => { close(); input.value = ''; }, 150));
+}
+
+// ---- Button that opens a list, in a shadow root ----
+customElements.define('x-select', class extends HTMLElement {
+  connectedCallback() {
+    const root = this.attachShadow({mode: 'open'});
+    root.innerHTML = `<style>.popup{background:#fff;border:1px solid #888;list-style:none;margin:0;padding:0}</style>
+      <label id="l"></label><button type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="l v" aria-controls="lb"><span id="v">Select one</span></button>
+      <ul id="lb" role="listbox" class="popup" hidden></ul>`;
+    root.getElementById('l').textContent = this.dataset.label;
+    const button = root.querySelector('button'), list = root.getElementById('lb');
+    for (const text of LISTS.state) {
+      const li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = text;
+      li.addEventListener('click', () => { root.getElementById('v').textContent = text; this.value = text; list.hidden = true; button.setAttribute('aria-expanded', 'false'); });
+      list.appendChild(li);
+    }
+    button.addEventListener('click', () => { list.hidden = !list.hidden; button.setAttribute('aria-expanded', String(!list.hidden)); });
+  }
+});
+
+// ---- Keyboard-only list: clicks on options do nothing; ArrowDown moves a class, Enter picks ----
+{
+  const input = document.getElementById('vet'), list = document.getElementById('vet-list');
+  const items = [...list.children];
+  let at = -1;
+  const show = (open) => { list.hidden = !open; input.setAttribute('aria-expanded', String(open)); if (!open) { at = -1; items.forEach(i => i.classList.remove('oj-focus')); } };
+  input.addEventListener('click', () => show(list.hidden));
+  for (const item of items) item.addEventListener('mousedown', e => e.preventDefault());
+  input.addEventListener('keydown', e => {
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown') { at = Math.min(at + 1, items.length - 1); items.forEach((i, n) => i.classList.toggle('oj-focus', n === at)); e.preventDefault(); }
+    if (e.key === 'Enter' && at >= 0) { input.value = items[at].textContent; show(false); e.preventDefault(); }
+    if (e.key === 'Escape') show(false);
+  });
+  input.addEventListener('blur', () => show(false));
+}
+
+// ---- Workable-style radios ----
+for (const radio of document.querySelectorAll('#heard [role="radio"]')) {
+  radio.addEventListener('click', () => {
+    for (const other of document.querySelectorAll('#heard [role="radio"]')) other.setAttribute('aria-checked', String(other === radio));
+  });
+}
+
+// ---- Ashby-style Yes/No ----
+{
+  const box = document.getElementById('prev-box');
+  for (const button of document.querySelectorAll('#prev button')) {
+    button.addEventListener('click', () => {
+      for (const b of document.querySelectorAll('#prev button')) b.classList.toggle('_active', b === button);
+      box.checked = button.textContent === 'Yes';
+    });
+  }
+}
+
+window.__values = () => ({
+  first: document.getElementById('first').value,
+  email: document.getElementById('email').value,
+  company: document.getElementById('company').value,
+  country: document.getElementById('country').value,
+  addr: document.getElementById('addr').value,
+  zip: document.getElementById('zip').value,
+  city: document.getElementById('city').value,
+  hisp: document.getElementById('hisp').checked,
+  races: [...document.querySelectorAll('#races input:checked')].map(i => i.parentElement.textContent.trim()),
+  vet: document.getElementById('vet').value,
+  loc: document.getElementById('loc').value,
+  code: document.getElementById('code').value,
+  school: document.getElementById('school').value,
+  degree: document.querySelector('#degree-select .select__single-value')?.textContent || '',
+  state: document.getElementById('state-select').value || '',
+  phoneType: document.querySelector('input[name="cards[0][field0]"]:checked')?.value || '',
+  heard: document.querySelector('#heard [aria-checked="true"]')?.textContent.trim() || '',
+  prev: document.querySelector('#prev button._active')?.textContent || '',
+  prevBox: document.getElementById('prev-box').checked,
+  why: document.getElementById('why').textContent.trim(),
+  offices: [...document.querySelectorAll('#offices input:checked')].length,
+  popups: document.querySelectorAll('.popup:not([hidden]), .select__menu').length,
+});
+</script>
+</body>
+</html>

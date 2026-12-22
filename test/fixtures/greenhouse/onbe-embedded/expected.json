@@ -1,0 +1,74 @@
+[
+ [
+  "filled",
+  "Email"
+ ],
+ [
+  "filled",
+  "First Name"
+ ],
+ [
+  "filled",
+  "Last Name"
+ ],
+ [
+  "filled",
+  "LinkedIn Profile"
+ ],
+ [
+  "filled",
+  "Phone"
+ ],
+ [
+  "filled",
+  "Resume/CV"
+ ],
+ [
+  "review",
+  "Are you Hispanic/Latino?"
+ ],
+ [
+  "review",
+  "Are you legally authorized to work in the United States?"
+ ],
+ [
+  "review",
+  "Country"
+ ],
+ [
+  "review",
+  "Gender"
+ ],
+ [
+  "review",
+  "If you are looking for remote outside of ATL/BOS, please share your location (city, state)."
+ ],
+ [
+  "review",
+  "Tell us a bit about your career and what next steps you're looking to take in your future career endeavors."
+ ],
+ [
+  "review",
+  "Veteran Status"
+ ],
+ [
+  "review",
+  "What has sparked your interest in a role at Onbe?"
+ ],
+ [
+  "review",
+  "What is your desired compensation?"
+ ],
+ [
+  "review",
+  "What is your preferred office location?"
+ ],
+ [
+  "review",
+  "Which department are you interested in?"
+ ],
+ [
+  "review",
+  "Will you now, or in the future, require sponsorship for employment visa status (e.g. H-1B visa status)?"
+ ]
+]

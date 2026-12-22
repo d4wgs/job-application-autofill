@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pre-filled and validation cases</title>
+</head>
+<body>
+  <h1>Pre-filled and validation cases (used by test_prefill.py)</h1>
+  <form id="main">
+    <!-- Pre-filled and the same as the profile: left alone, "matches". -->
+    <label for="first">First Name</label>
+    <input id="first" value="Alexandra">
+
+    <!-- Pre-filled and different: left alone, Needs review with both values. -->
+    <label for="last">Last Name</label>
+    <input id="last" value="Smith">
+
+    <!-- A country picker put only "+1" in the box: still empty, gets the number. -->
+    <label for="phone">Phone</label>
+    <input id="phone" type="tel" value="+1">
+
+    <!-- A resume parser (as Lever and Ashby have): after a file is chosen it clears the
+         email box and fills Current Company and City. The resume must go first. -->
+    <label for="resume">Resume</label>
+    <input id="resume" type="file" accept=".pdf">
+
+    <label for="email">Email</label>
+    <input id="email" type="email">
+
+    <label for="company">Current Company</label>
+    <input id="company">
+
+    <label for="city">City</label>
+    <input id="city">
+
+    <!-- The browser's own check refuses the value (pattern). -->
+    <label for="zip">ZIP Code</label>
+    <input id="zip" pattern="\d{5}-\d{4}">
+
+    <!-- The page's own check refuses the value (aria-invalid and an error message). -->
+    <label for="site">Website</label>
+    <input id="site" aria-describedby="site-error">
+    <div id="site-error"></div>
+
+    <button id="submit" type="submit">Submit application</button>
+  </form>
+  <script>
+    window.__submitted = 0;
+    document.getElementById("main").addEventListener("submit", (event) => { event.preventDefault(); window.__submitted++; });
+    const $ = (id) => document.getElementById(id);
+    window.__order = [];
+    for (const id of ["email", "resume", "phone"]) $(id).addEventListener("change", () => window.__order.push(id));
+    $("resume").addEventListener("change", () => setTimeout(() => {
+      $("email").value = "";
+      $("company").value = "Parsed Co";
+      $("city").value = "Springfield";
+    }, 600));
+    $("site").addEventListener("change", () => {
+      const bad = !$("site").value.endsWith(".org");
+      $("site").setAttribute("aria-invalid", String(bad));
+      $("site-error").textContent = bad ? "Enter a .org address" : "";
+    });
+    window.__values = () => Object.fromEntries(["first", "last", "phone", "email", "company", "city", "zip", "site"].map((id) => [id, $(id).value]));
+    window.__files = () => $("resume").files.length;
+  </script>
+</body>
+</html>

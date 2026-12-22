@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Job Application Autofill</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Job Application Autofill</h1>
+
+  <p id="no-roles" hidden>Create a role profile in settings first.</p>
+
+  <div id="controls" hidden>
+    <label>Role profile <select id="role-select"></select></label>
+    <p id="resume-name"></p>
+    <button type="button" id="autofill" class="primary">Autofill this page</button>
+    <p class="note">Workday and Greenhouse forms use their own fillers.
+      <span class="badge">Experimental</span> Any other page uses the generic filler.
+      Always check every field before you submit.</p>
+    <button type="button" id="audit" title="Saves a report of every field on this page and how it would be handled. Fills nothing.">Field audit (fills nothing)</button>
+  </div>
+
+  <p id="message" role="status" aria-live="polite" hidden></p>
+
+  <section id="results" hidden>
+    <p id="results-about"></p>
+    <p id="summary"></p>
+    <ul id="frame-notes"></ul>
+    <ul id="result-list"></ul>
+  </section>
+
+  <button type="button" id="save-to-tracker">Save to tracker</button>
+  <button type="button" id="edit-saved" hidden>Edit saved details</button>
+
+  <form id="tracker-form" hidden>
+    <h2>Tracker entry</h2>
+    <p id="track-duplicate" class="warning" hidden></p>
+    <label>Company <input id="track-company" maxlength="500" autocomplete="off"></label>
+    <label>Job title <input id="track-title" maxlength="500" autocomplete="off"></label>
+    <label>Job URL <input id="track-url" type="url" maxlength="2000" autocomplete="off"></label>
+    <label>Status <select id="track-status"></select></label>
+    <label>Notes <textarea id="track-notes" rows="3" maxlength="20000"></textarea></label>
+    <p id="track-role" class="note"></p>
+    <details id="track-answers" hidden>
+      <summary id="track-answers-count"></summary>
+      <p class="note">Filled by the extension. You may have changed them before submitting.</p>
+      <ul id="track-answer-list"></ul>
+    </details>
+    <p class="note">Saved does not mean applied. Change the status to Applied after you submit.</p>
+    <div class="row">
+      <button type="submit" class="primary">Save changes</button>
+      <button type="button" id="track-cancel">Close</button>
+    </div>
+  </form>
+
+  <button type="button" id="open-settings">Open settings</button>
+
+  <script src="../lib/storage.js"></script>
+  <script src="../lib/excel.js"></script>
+  <script src="../lib/fieldMap.js"></script>
+  <script src="../content/engine.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

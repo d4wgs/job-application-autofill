@@ -1,0 +1,208 @@
+[hidden] {
+  display: none !important;
+}
+
+body {
+  width: 360px;
+  margin: 0;
+  padding: 14px 16px;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: #1c2430;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+p {
+  margin: 8px 0;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+select,
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid #aab2bd;
+  border-radius: 5px;
+  background: #fff;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: #eef1f5;
+}
+
+button.primary {
+  width: 100%;
+  color: #fff;
+  font-weight: 600;
+  background: #1f5fa8;
+  border-color: #1f5fa8;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+#resume-name {
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: 12px;
+  color: #55606e;
+}
+
+.badge {
+  padding: 1px 6px;
+  font-weight: 600;
+  color: #6b4a00;
+  background: #ffedb0;
+  border-radius: 4px;
+}
+
+#message.error {
+  color: #a31616;
+}
+
+#summary {
+  font-weight: 600;
+}
+
+ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#frame-notes li {
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  background: #fff6da;
+  border: 1px solid #e4c65b;
+  border-radius: 5px;
+}
+
+#result-list li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid #e2e5e9;
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.filled .chip {
+  color: #14532d;
+  background: #d5f0dd;
+}
+
+.review .chip {
+  color: #6b4a00;
+  background: #ffedb0;
+}
+
+.failed .chip {
+  color: #8a1111;
+  background: #fbdada;
+}
+
+.skipped .chip {
+  color: #3d4652;
+  background: #e4e7eb;
+}
+
+.reason {
+  font-size: 12px;
+  color: #55606e;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+#save-to-tracker {
+  width: 100%;
+  margin: 8px 0;
+}
+
+#tracker-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  padding-top: 12px;
+  border-top: 1px solid #e2e5e9;
+}
+
+#tracker-form input,
+#tracker-form textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 5px 8px;
+  border: 1px solid #aab2bd;
+  border-radius: 5px;
+}
+
+#tracker-form textarea {
+  resize: vertical;
+}
+
+#tracker-form .row {
+  display: flex;
+  gap: 8px;
+}
+
+#tracker-form .row button {
+  flex: 1;
+}
+
+.warning {
+  padding: 8px 10px;
+  background: #fff6da;
+  border: 1px solid #e4c65b;
+  border-radius: 5px;
+}
+
+#track-role,
+#track-answer-list li {
+  overflow-wrap: anywhere;
+}
+
+#track-answer-list li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  border-top: 1px solid #e2e5e9;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#audit {
+  width: 100%;
+  margin-top: 8px;
+}

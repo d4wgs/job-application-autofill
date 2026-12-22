@@ -1,0 +1,86 @@
+[
+ [
+  "filled",
+  "Email"
+ ],
+ [
+  "filled",
+  "First Name"
+ ],
+ [
+  "filled",
+  "Last Name"
+ ],
+ [
+  "filled",
+  "LinkedIn Profile"
+ ],
+ [
+  "filled",
+  "Phone"
+ ],
+ [
+  "filled",
+  "Resume/CV"
+ ],
+ [
+  "review",
+  "Are you Hispanic or Latina/e/o/x?"
+ ],
+ [
+  "review",
+  "Country"
+ ],
+ [
+  "review",
+  "Degree"
+ ],
+ [
+  "review",
+  "Discipline"
+ ],
+ [
+  "review",
+  "End date month"
+ ],
+ [
+  "review",
+  "End date year"
+ ],
+ [
+  "review",
+  "How would you describe your gender identity?"
+ ],
+ [
+  "review",
+  "How would you describe your racial background? (mark all that apply)"
+ ],
+ [
+  "review",
+  "If so, when is it?"
+ ],
+ [
+  "review",
+  "If yes, does that authorization have an end date?"
+ ],
+ [
+  "review",
+  "School"
+ ],
+ [
+  "review",
+  "Transcript"
+ ],
+ [
+  "review",
+  "What is something you'd like us to know about you or your interest in the endowment that is not evident on your resume?"
+ ],
+ [
+  "review",
+  "Which asset class or type of investments are you most interested in learning more about? Please explain your interest in this area and include any specific ques"
+ ],
+ [
+  "review",
+  "Work Authorization"
+ ]
+]

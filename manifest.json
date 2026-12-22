@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Job Application Autofill (Personal)",
+  "version": "0.1.0",
+  "description": "Fills your own job applications from role profiles stored on this computer.",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "unlimitedStorage",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://*.greenhouse.io/*"
+  ],
+  "action": {
+    "default_title": "Job Application Autofill",
+    "default_popup": "popup/popup.html"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}
