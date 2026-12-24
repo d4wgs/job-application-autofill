@@ -26,6 +26,7 @@ README.md is user-facing docs: read only the section you need, not the whole fil
 - `harness.py` / `cdp.py` drive headless Chrome; `workday-sim.js` simulates Workday on fixtures.
 - `test/rules-cases.html` — real-form wordings found by Field audits (race, phone type, resume, education, safety).
 - `test/automated/prefill-cases.html` (`test_prefill.py`) — pre-filled boxes, "+1" phone, resume parser, page validation.
+- `test/regressions.html` — self-running browser page (serve the project root); one check per fixed bug.
 - `test/widgets.html` — stand-ins for Oracle/react-select/SmartRecruiters/Lever/Workable/Ashby widgets.
 - `test_m3.py --freeze` rewrites Greenhouse `expected.json` after intentional matching changes.
 - `make_fake.py` rebuilds `test/fake-profile.json`.

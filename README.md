@@ -77,7 +77,9 @@ block for your saved school.
 By default the extension leaves sensitive questions for you. Under **Sensitive answers** you
 can save one answer each for: work authorization, identity/work-authorization verification,
 visa sponsorship, 18 or older, Armed Forces service, veteran status, race/ethnicity,
-Hispanic or Latino, gender and disability. A question is answered only when its box has an
+Hispanic or Latino, gender and disability. Wordings your answer may not fit are left for you:
+"authorized to work **without** sponsorship?", "are you **under** 18?", and whether you can do
+the job with an accommodation. A question is answered only when its box has an
 answer; type it as the form's option reads (capital letters do not matter). For a race
 checkbox list ("select all that apply"), type the choice without "(United States of America)",
 and separate several with ";". If any choice is not on the list, nothing is ticked. These answers apply to every role profile
@@ -351,6 +353,16 @@ Then open <http://localhost:8000/mock-form.html>. Press `Ctrl+C` in the terminal
    then check the entry under **Application tracker** in settings.
 9. Open `Downloads\Job Applications\job-tracker.xlsx` in Excel. The job should be on the
    first data row. Close Excel before saving another job.
+
+### Regression checks (browser only)
+
+Checks for bugs fixed on 2026-12-23. No Chrome extension or Python tests involved. In this folder:
+
+```
+python -m http.server 8001 --bind 127.0.0.1
+```
+
+Open <http://localhost:8001/test/regressions.html>. The last line should say **0 failed**.
 
 ### Settings, by hand
 
