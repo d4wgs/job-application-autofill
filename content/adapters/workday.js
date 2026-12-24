@@ -293,8 +293,11 @@
     outside('[role="listbox"]').find((list) => list.querySelector('[role="option"]') && !list.closest('[data-automation-id="activeListContainer"]'));
 
   async function openDropdown(button) {
-    const already = openList();
-    if (already) return already;
+    // A list still open may belong to another dropdown: close it, never choose from it.
+    if (openList()) {
+      await closeLists(button);
+      if (openList()) return null;
+    }
     button.click();
     return waitFor(openList, 2500);
   }
@@ -349,8 +352,11 @@
     }));
 
   // What to type into a search box: "United States of America (+1)" -> "United States of America".
-  const searchTerm = (choices) =>
-    choices.map((text) => tidy(String(text).replace(/\(?\+\d+\)?/g, "").replace(/[()]/g, " "))).filter(Boolean).pop() || "";
+  // A full name rather than a code: "Illinois", not "IL"; "United States", not "U S A".
+  const searchTerm = (choices) => {
+    const terms = choices.map((text) => tidy(String(text).replace(/\(?\+\d+\)?/g, "").replace(/[()]/g, " "))).filter(Boolean);
+    return terms.find((text) => text.length > 3) || terms.pop() || "";
+  };
 
   // choices: the saved value and its safe alternative spellings.
   async function choosePrompt(field, choices) {
@@ -552,8 +558,7 @@
         case "radio": return radios(field).some((input) => input.checked && norm(radioLabel(input)) === norm(value));
         case "checkbox": return field.element.checked;
         case "checkboxes": {
-          const names = new Set(value);
-          return boxes(field).filter((input) => names.has(boxNames(input)[0])).every((input) => input.checked);
+          return value.every((name) => boxes(field).some((input) => boxNames(input)[0] === name && input.checked));
         }
         case "prompt": {
           const choices = new Set([].concat(value).map(norm));
