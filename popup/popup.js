@@ -214,6 +214,9 @@
     const data = await storage.getData();
     const role = data.roleProfiles.find((item) => item.id === $("role-select").value);
 
+    // Blank entries at the end of a list get no block on the page.
+    const filledUpTo = (list, keys) => (list || []).reduce((last, entry, i) => (keys.some((name) => String(entry[name] || "").trim()) ? i + 1 : last), 0);
+
     const target = { tabId: tab.id, allFrames: true };
     let frames;
     let prepared = [];
@@ -224,9 +227,9 @@
         target,
         func: (counts) => globalThis.JAH?.engine?.prepare(counts),
         args: [{
-          experience: (data.experience || []).length,
+          experience: filledUpTo(data.experience, ["jobTitle", "company"]),
           education: data.education.school.trim() ? 1 : 0,
-          languages: (data.languages || []).filter((entry) => entry.language.trim()).length,
+          languages: filledUpTo(data.languages, ["language"]),
         }],
       });
       frames = await chrome.scripting.executeScript({
