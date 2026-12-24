@@ -122,7 +122,13 @@
     };
     if (matchesAny(map.sensitive, nearby) || matchesAny(map.sensitiveHeadings, heading)) {
       const question = normalize(sources.label) || normalize(sources.aria);
-      const found = map.sensitiveKeys.find(([, pattern]) => pattern.test(question));
+      let found = map.sensitiveKeys.find(([, pattern]) => pattern.test(question));
+      // "Convicted by a military court?" is about a conviction, not military service.
+      // (The background check and drug screen patterns already leave out questions about your record.)
+      if (found && !["backgroundCheck", "drugScreen"].includes(found[0]) && matchesAny(map.neverAnswer, question)) found = null;
+      if (found && map.sensitiveUnclear[found[0]]?.test(question)) {
+        return review("Sensitive question worded so that your preset answer may not fit. Answer it yourself.");
+      }
       // Only one-answer widgets: a "select all that apply" checkbox list is left for you.
       if (found && (field.type === "select" || TEXT_TYPES.includes(field.type) || (field.type === "checkbox" && field.canTick))) {
         return ready() || { status: "candidate", key: "sensitive." + found[0], question, sensitive: true };
@@ -159,7 +165,8 @@
     if (field.type === "custom") return review("A list that takes several choices. Choose them yourself.");
     if (DATE_TYPES.includes(field.type)) return review("Date pickers are not supported yet.");
     if (field.locked) return review("This field is disabled or read-only.");
-    const supported = TEXT_TYPES.includes(field.type) || Boolean(field.presetKey);
+    // A single checkbox is ticked only when a saved answer for its exact words is Yes.
+    const supported = TEXT_TYPES.includes(field.type) || Boolean(field.presetKey) || (field.type === "checkbox" && field.canTick);
     if (field.filled) {
       // Never overwritten. If we know what it should hold, plan() compares it with your
       // profile: a resume parser (Workday, Lever, iCIMS) often puts in the wrong thing.
@@ -356,6 +363,23 @@
   // text: if a box suggests things as you type and none fits, what you typed stays.
   const LIST_KEYS = new Set(["country", "state", "degree", "school", "major", "howHeard", "phoneType", "countryPhoneCode", "previouslyEmployed"]);
   const isFreeText = (key) => Boolean(key) && !LIST_KEYS.has(key) && !/^(sensitive|consent)/.test(key);
+  // Lists where a longer option is a different thing: "United States Minor Outlying
+  // Islands" is not "United States", and another campus is not your school.
+  const EXACT_KEYS = new Set(["country", "state", "school", "degree", "major"]);
+  const needsExact = (key) => EXACT_KEYS.has(String(key || "").replace(/^education\./, ""));
+
+  // The same phone number, however it is written. The box may add a country code, or
+  // drop the one you saved ("+1 (312) 555-0100" shown as "(312) 555-0100").
+  function samePhone(shown, wanted) {
+    const digits = (text) => String(text || "").replace(/\D/g, "");
+    const has = digits(shown), want = digits(wanted);
+    if (!has || !want) return false;
+    if (has.endsWith(want)) return true;
+    const withCode = /^\s*\+/.test(String(wanted)) || (want.length === 11 && want[0] === "1");
+    const national = has.replace(/^0+/, "");
+    const dropped = want.length - national.length;
+    return withCode && national.length >= 7 && dropped >= 1 && dropped <= 3 && want.endsWith(national);
+  }
 
   // A box that already held something before Autofill: never changed, only compared with
   // what would have gone in. `fill` is that planned value, or undefined when there is none.
@@ -366,11 +390,10 @@
     if (!current || !fill || typeof fill.value !== "string" || fill.value === "on") return verdict("skipped", "Already has a value.");
     const has = normalize(current);
     const wanted = [...new Set([fill.value, ...(fill.options || [])].map(normalize).filter(Boolean))];
-    const digits = (text) => String(text).replace(/\D/g, "");
     const same =
       wanted.some((text) => has === text || has.startsWith(text + " ")) ||
       (fill.freeText && wanted.some((text) => text.split(" ").every((word) => ` ${has} `.includes(` ${word} `)))) ||
-      (field.type === "tel" && digits(fill.value) !== "" && digits(current).endsWith(digits(fill.value)));
+      ((field.type === "tel" || fill.key === "phone") && samePhone(current, fill.value));
     if (same) return verdict("skipped", "Already has a value. It matches your profile.");
     // No values in the reason: results are kept for the popup, and they never hold your data.
     return verdict("review", `Already holds something different from your ${fill.fromAnswer ? "saved answer" : "profile"}. It was left as it is: check which is right.`);
@@ -670,9 +693,10 @@
     const answeredBefore = new Map(fields.map((field, index) => [index, field.filled]));
 
     try {
-      for (const { index, value, options, upload, guard, note, freeText } of ordered) {
+      for (const { index, key, value, options, upload, guard, note, freeText } of ordered) {
         const field = fields[index];
         field.freeText = Boolean(freeText);
+        field.exact = needsExact(key);
         const report = (status, reason) => results.push({ index, status, reason });
         try {
           // Check again right before writing: the page or you may have changed it.
@@ -682,7 +706,7 @@
           if (byPage) {
             // Compared with what would have gone in, when the box can be read as one value.
             const now = !upload && typeof value === "string" ? readCurrent(adapter, field) : "";
-            const verdict = now && prefilledVerdict({ index, type: field.type, current: now }, { value, options, freeText });
+            const verdict = now && prefilledVerdict({ index, type: field.type, current: now }, { key, value, options, freeText });
             const from = "The page filled this from another answer or your resume.";
             if (!verdict || verdict.reason === "Already has a value.") report("skipped", `${from} Check that it is right.`);
             else if (verdict.status === "skipped") report("skipped", `${from} It matches your profile.`);
@@ -734,17 +758,29 @@
       // right after the first change. Try once more, but only where the box is
       // empty again, so nothing is ever overwritten.
       let retried = false;
+      // One box that cannot be checked must not lose the results of all the others.
+      const holds = async (field, wanted) => {
+        try {
+          return Boolean(await adapter.verify(field, wanted));
+        } catch {
+          return false;
+        }
+      };
       for (const { field, wanted, upload } of attempted) {
-        if (upload || (await adapter.verify(field, wanted))) continue;
-        if (fillable(field) && !filled(field)) {
-          await adapter.fill(field, wanted);
-          retried = true;
+        if (upload || (await holds(field, wanted))) continue;
+        try {
+          if (fillable(field) && !filled(field)) {
+            retried = true;
+            await adapter.fill(field, wanted);
+          }
+        } catch {
+          // The check below reports it.
         }
       }
       if (retried) await pause();
 
       for (const { index, field, wanted, upload, note } of attempted) {
-        const stuck = await adapter.verify(field, wanted);
+        const stuck = await holds(field, wanted);
         // The value stayed, but the page itself may say it is not valid (a phone format, say).
         const complaint = stuck && !upload ? JAH.dom.pageComplaint(field.element) : null;
         if (complaint !== null) {
@@ -775,5 +811,5 @@
     }
   }
 
-  JAH.engine = { normalize, normalizeAttribute, matchKey, classify, plan, scan, fill, jobInfo, prepare, joinWrappedBullets, pickAdapter };
+  JAH.engine = { normalize, samePhone, normalizeAttribute, matchKey, classify, plan, scan, fill, jobInfo, prepare, joinWrappedBullets, pickAdapter };
 })();

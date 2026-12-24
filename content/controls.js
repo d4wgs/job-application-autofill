@@ -170,8 +170,13 @@
   const FIELD_CONTROLS = 'input:not([type="hidden"]), select, textarea, [role="combobox"], [role="radio"], [role="checkbox"], [contenteditable="true"]';
 
   function questionOf(container, options) {
+    // Another question's radio buttons or checkboxes: that part of the page is not only about this one.
+    const isOther = (node) =>
+      node instanceof HTMLInputElement && node.type === options[0].type && !options.includes(node);
+    const isShared = (part) => ["radio", "checkbox"].includes(options[0].type) && [...part.querySelectorAll("input")].some(isOther);
+    if (isShared(container)) return "";
     const named = container.closest?.('fieldset, [role="radiogroup"], [role="group"]');
-    if (named && options.every((option) => named.contains(option))) {
+    if (named && options.every((option) => named.contains(option)) && !isShared(named)) {
       const title = named.tagName === "FIELDSET"
         ? JAH.dom.textOf(named.querySelector(":scope > legend"))
         : named.getAttribute("aria-label") ||
@@ -221,16 +226,18 @@
     }
     // A role="radio" wrapper around a native radio counts once: keep the native ones.
     const natives = options.filter((node) => node instanceof HTMLInputElement);
+    const drawn = options;
     if (natives.length && natives.length < options.length) options = natives;
-    if (holder) {
-      const wrappers = [...holder.querySelectorAll('[role="radio"], [role="checkbox"]')];
-      options.consumed = [...new Set([...options, ...wrappers, ...holder.querySelectorAll('input[type="radio"], input[type="checkbox"]')])];
-    } else {
-      options.consumed = options;
-    }
     if (!radio && options.length === 1) return null; // one checkbox: not a group
-    const container = holder || commonParent(options);
-    return { kind: radio ? "radio" : "boxes", options: options.filter(same), consumed: options.consumed, container };
+    // Everything of this kind in the same fieldset. If it holds a second question's
+    // buttons too, only this question's own are taken, so the other is still found.
+    const kin = holder
+      ? [...holder.querySelectorAll(radio ? 'input[type="radio"], [role="radio"]' : 'input[type="checkbox"], [role="checkbox"]')]
+      : [];
+    const alone = kin.every((node) => !(node instanceof HTMLInputElement) || options.includes(node));
+    const mine = alone ? kin : kin.filter((node) => options.some((option) => node.contains(option) || option.contains(node)));
+    const container = holder && alone ? holder : commonParent(options);
+    return { kind: radio ? "radio" : "boxes", options: options.filter(same), consumed: [...new Set([...drawn, ...options, ...mine])], container };
   }
 
   function commonParent(nodes) {
@@ -279,17 +286,31 @@
   // Exact words first; then an option that starts with the answer ("Yes, I am
   // authorized..." for "Yes"); then, for free text such as a city, one that
   // contains every word of it.
-  function matchOption(items, wanted, loose) {
+  // exact: a list such as country or school, where a longer option is something else.
+  // Only a note in brackets, a code beside the name ("IL - Illinois") or the word
+  // "degree" may be added.
+  function matchOption(items, wanted, loose, exact) {
     const texts = items.map((item) => norm(item.text));
     const targets = [...new Set(wanted.map(norm).filter(Boolean))];
-    const pick = (test) => {
-      const hits = items.filter((item, i) => targets.some((target) => test(texts[i], target)));
+    const pick = (test, among = targets) => {
+      const hits = items.filter((item, i) => among.some((target) => test(texts[i], target, item)));
       return hits.length === 1 ? hits[0] : null;
     };
+    // Your own spelling first: a list may hold both "United States" and "United States of America".
+    for (const target of targets) {
+      const same = pick((text) => text === target);
+      if (same) return same;
+    }
+    if (exact) {
+      return pick((text, target, item) =>
+        norm(String(item.text).replace(/\s*\([^()]*\)\s*$/, "")) === target ||
+        text === `${target} degree` || targets.some((other) => other !== target && text === `${target} ${other}`));
+    }
+    // "Springfield" alone must not pick Springfield, Missouri when you saved Springfield, IL.
+    const among = loose ? targets.filter((target) => !targets.some((other) => other.startsWith(target + " "))) : targets;
     return (
-      pick((text, target) => text === target) ||
-      pick((text, target) => text.startsWith(target + " ")) ||
-      (loose ? pick((text, target) => target.split(" ").every((word) => ` ${text} `.includes(` ${word} `))) : null)
+      pick((text, target) => text.startsWith(target + " "), among) ||
+      (loose ? pick((text, target) => target.split(" ").every((word) => ` ${text} `.includes(` ${word} `)), among) : null)
     );
   }
 
@@ -407,14 +428,14 @@
     }
     // Lists that load as you type can take a moment.
     let options = await waitFor(() => (items().length ? items() : null), typing ? 2500 : 2000);
-    let match = options && matchOption(options, choices, freeText);
+    let match = options && matchOption(options, choices, freeText, field.exact);
 
     // A list without search: try the other spellings by typing them, if we can.
     if (!match && typing && !freeText) {
       for (const other of choices.filter((choice) => choice !== searchTerm(choices)).slice(0, 4)) {
         typeText(input, String(other));
         options = await waitFor(() => (items().length ? items() : null), 1500);
-        match = options && matchOption(options, choices, false);
+        match = options && matchOption(options, choices, false, field.exact);
         if (match) break;
       }
     }
@@ -517,7 +538,7 @@
       case "select": return JAH.dom.findOption(field.element, wanted);
       case "radio":
       case "choice": {
-        const match = matchOption(labels(field), wanted, false);
+        const match = matchOption(labels(field), wanted, false, field.exact);
         return match ? match.text : null;
       }
       case "boxes": {
@@ -585,12 +606,16 @@
         return Boolean(box) && box.checked === (norm(value) === "yes") && field.options.some(looksSelected);
       }
       case "boxes": {
-        const names = new Set(value);
-        return labels(field).filter((item) => names.has(item.text)).every((item) => isChecked(item.node));
+        const now = labels(field);
+        return value.every((name) => now.some((item) => item.text === name && isChecked(item.node)));
       }
       case "checkbox": return isChecked(field.element);
       case "combo": return comboHolds(field, field.chosen || [].concat(value)[0]);
-      case "rich": return norm(field.element.textContent).includes(norm(value).slice(0, 200));
+      case "rich": {
+        // Editors keep each line in its own paragraph, so the line breaks are not in the text.
+        const packed = (text) => norm(text).replace(/ /g, "");
+        return packed(field.element.textContent).includes(packed(value).slice(0, 200));
+      }
       default:
         return typeof value === "string" ? JAH.dom.hasValue(field.element, value) : JAH.dom.hasFile(field.element, value);
     }

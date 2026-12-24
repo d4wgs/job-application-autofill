@@ -116,6 +116,8 @@
     while (element.getRootNode() instanceof ShadowRoot) element = element.getRootNode().host;
     let found = "";
     for (const heading of headings) {
+      // Headings inside other components have no place in this page's order.
+      if (heading.getRootNode() !== element.getRootNode()) continue;
       if (!(heading.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
       found = textOf(heading);
     }
@@ -344,15 +346,15 @@
     const accept = element.accept.toLowerCase().split(",").map((item) => item.trim()).filter(Boolean);
     if (!accept.length) return true;
     const extension = "." + file.name.split(".").pop().toLowerCase();
-    return accept.some((item) => item === extension || item === file.mimeType || item === "application/*");
+    return accept.some((item) => [extension, file.mimeType, "application/*", "*/*", "*", ".*"].includes(item));
   }
 
   function hasValue(element, value) {
     if (!element.isConnected) return false;
-    if (element.type === "tel") {
-      // Phone boxes often add spaces, brackets or a country code.
-      const digits = (text) => text.replace(/\D/g, "");
-      return digits(value) !== "" && digits(element.value).endsWith(digits(value));
+    // Phone boxes often add spaces or brackets, and add or drop a country code. Many
+    // (Workday's too) are plain text boxes, known only by their name.
+    if (element.type === "tel" || (element instanceof HTMLInputElement && isPhoneBox(element) && /^[\d\s()+.-]+$/.test(value))) {
+      return JAH.engine.samePhone(element.value, value);
     }
     if (element instanceof HTMLSelectElement) {
       return element.options[element.selectedIndex]?.text === value;
