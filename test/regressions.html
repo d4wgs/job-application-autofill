@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Regression checks</title>
+<style>body { font: 14px sans-serif; max-width: 900px; margin: 20px auto; } pre { white-space: pre-wrap; }</style>
+</head>
+<body>
+<h1>Regression checks</h1>
+<!-- Needs no Python tests or extension: serve the PROJECT folder (not test/) and open this page.
+       python -m http.server 8001 --bind 127.0.0.1
+       http://localhost:8001/test/regressions.html
+     Each check covers a bug fixed on 2026-12-23. Fake data only. -->
+<pre id="out">Running...</pre>
+<div id="stage"></div>
+
+<script>
+  // Just enough of Chrome's storage for lib/storage.js to load outside the extension.
+  globalThis.chrome = globalThis.chrome || {};
+  chrome.storage = chrome.storage || { local: { get: async () => ({}), set: async () => {} }, session: {} };
+</script>
+<script src="../lib/fieldMap.js"></script>
+<script src="../content/dom.js"></script>
+<script src="../content/controls.js"></script>
+<script src="../content/adapters/workday.js"></script>
+<script src="../content/adapters/generic.js"></script>
+<script src="../content/engine.js"></script>
+<script src="../lib/storage.js"></script>
+<script src="../lib/tracker.js"></script>
+<script src="../lib/excel.js"></script>
+<script>
+(async () => {
+  const { engine, controls, dom } = JAH;
+  const stage = document.getElementById("stage");
+  const lines = [];
+  const check = (name, ok, extra) => lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]"));
+
+  const data = (more = {}) => ({
+    profile: { firstName: "Alexandra", lastName: "Sample", phone: "+1 (312) 555-0100", city: "Springfield", state: "IL",
+      country: "United States", previouslyEmployed: "No" },
+    education: { school: "University of Example", degree: "Bachelor of Science", major: "Finance" },
+    experience: [], languages: [], preferences: {},
+    sensitive: { workAuthorized: "Yes", sponsorship: "No", over18: "Yes", armedForces: "No", veteran: "I am not a protected veteran",
+      disability: "No, I do not have a disability" },
+    ...more,
+  });
+  const role = (...answers) => ({ answers: answers.map(([question, answer]) => ({ question, answer })), resume: null });
+
+  // Fills the form in `html` like the popup does. Returns the results by label.
+  async function autofill(html, answers = [], ready) {
+    stage.innerHTML = html; // fixed test markup only
+    ready?.();
+    const scan = engine.scan();
+    const plan = engine.plan(scan.fields, data(), role(...answers));
+    const done = await engine.fill(scan.scanId, plan.fills, null);
+    return Object.fromEntries([...plan.results, ...done].map((item) => [scan.fields[item.index].label, item.status + ": " + item.reason]));
+  }
+  const $ = (id) => document.getElementById(id);
+  const yesNo = (id, question) => `<p><label for="${id}">${question}</label><select id="${id}"><option></option><option>Yes</option><option>No</option></select></p>`;
+  const attempt = async (name, test) => { try { await test(); } catch (error) { check(name, false, "threw: " + error.message); } };
+
+  // ---------- questions a saved answer does not really answer ----------
+  await attempt("sensitive wording", async () => {
+    await autofill(
+      yesNo("q1", "Are you legally authorized to work in the United States without sponsorship?") +
+      yesNo("q2", "Are you under 18 years of age?") +
+      yesNo("q3", "Can you perform the essential functions of this job, with or without accommodation for a disability?") +
+      yesNo("q4", "Have you ever been convicted by a military court?") +
+      yesNo("q5", "Are you the spouse of a protected veteran?") +
+      yesNo("ok1", "Are you legally authorized to work in the United States?") +
+      yesNo("ok2", "Will you now or in the future require sponsorship to be authorized to work in the US?") +
+      yesNo("ok3", "Are you at least 18 years of age?"));
+    check("'authorized to work without sponsorship' left for you", $("q1").value === "", $("q1").value);
+    check("'are you under 18' left for you", $("q2").value === "", $("q2").value);
+    check("'can you perform the job with accommodation' left for you", $("q3").value === "", $("q3").value);
+    check("conviction question that mentions the military left for you", $("q4").value === "", $("q4").value);
+    check("question about a veteran's spouse left for you", $("q5").value === "", $("q5").value);
+    check("plain authorization, sponsorship and 18+ questions still filled",
+      $("ok1").value === "Yes" && $("ok2").value === "No" && $("ok3").value === "Yes", [$("ok1").value, $("ok2").value, $("ok3").value]);
+  });
+
+  await attempt("worked here before", async () => {
+    // One at a time: two boxes asking the same thing are both left alone.
+    const answer = async (question) => { await autofill(yesNo("w", question)); return { value: $("w").value }; };
+    const w1 = await answer("Have you worked for at least 2 years in finance?");
+    const w2 = await answer("Have you worked at a bank?");
+    const w3 = await answer("Have you ever worked for Example Employer?");
+    check("'worked for at least 2 years' is not 'worked here before'", w1.value === "", w1.value);
+    check("'worked at a bank' is not 'worked here before'", w2.value === "", w2.value);
+    check("'ever worked for <employer>' still filled", w3.value === "No", w3.value);
+  });
+
+  // ---------- lists ----------
+  await attempt("lists", async () => {
+    const items = (...texts) => texts.map((text) => ({ text }));
+    const pick = (texts, wanted, loose, exact) => controls.matchOption(items(...texts), wanted, loose, exact)?.text ?? null;
+    check("country never becomes 'United States Minor Outlying Islands'",
+      pick(["Canada", "United States Minor Outlying Islands"], ["United States"], false, true) === null);
+    check("school never becomes another campus", pick(["University of Example Springfield"], ["University of Example"], false, true) === null);
+    check("'(BS)' after the saved degree still matches", pick(["Bachelor of Arts (BA)", "Bachelor of Science (BS)"], ["Bachelor of Science"], false, true) === "Bachelor of Science (BS)");
+    check("'IL - Illinois' still matches", pick(["ID - Idaho", "IL - Illinois"], ["IL", "Illinois"], false, true) === "IL - Illinois");
+    check("'Yes, I am...' still matches Yes", pick(["Yes, I am authorized", "No, I am not"], ["Yes", "Y"], false, false) === "Yes, I am authorized");
+    const here = ["Springfield, IL", "Springfield, Illinois", "Springfield"];
+    check("location never picks the same city in another state", pick(["Springfield, Missouri, United States"], here, true, false) === null);
+    check("location picks the right state among several",
+      pick(["Springfield, Missouri, United States", "Springfield, Illinois, United States"], here, true, false) === "Springfield, Illinois, United States");
+  });
+
+  await attempt("country list on a page", async () => {
+    await autofill(`<p><label id="cl">Country</label><button type="button" id="country" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cl">Select one</button>
+      <ul id="cul" role="listbox" hidden><li role="option">Canada</li><li role="option">United States Minor Outlying Islands</li></ul></p>`, [], () => {
+      const show = (open) => { $("cul").hidden = !open; $("country").setAttribute("aria-expanded", String(open)); };
+      $("country").onclick = () => show(true);
+      $("country").onkeydown = (event) => { if (event.key === "Escape") show(false); };
+      for (const item of $("cul").children) item.onclick = () => { $("country").textContent = item.textContent; show(false); };
+    });
+    check("country list without your country left for you", $("country").textContent === "Select one", $("country").textContent);
+  });
+
+  // ---------- several questions in one fieldset ----------
+  await attempt("fieldset", async () => {
+    const radios = (name, question) => `<div><p>${question}</p><label><input type="radio" name="${name}" value="Yes"> Yes</label><label><input type="radio" name="${name}" value="No"> No</label></div>`;
+    const results = await autofill(`<fieldset><legend>Eligibility</legend>${radios("a", "Are you at least 18 years of age?")}${radios("b", "Will you require visa sponsorship?")}
+      <label><input type="checkbox" id="news"> Tell me about events</label></fieldset>`);
+    const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
+    check("two radio questions in one fieldset are both answered", chosen("a") === "Yes" && chosen("b") === "No", [chosen("a"), chosen("b"), results]);
+    check("a checkbox beside them is listed too", "Tell me about events" in results, Object.keys(results));
+  });
+
+  // ---------- checking what was filled ----------
+  await attempt("phone", async () => {
+    const results = await autofill('<p><label for="p">Phone</label><input id="p" name="phone"></p>', [], () => {
+      $("p").onchange = () => { $("p").value = "(312) 555-0100"; };
+    });
+    check("phone box that reformats the number is Filled", results.Phone.startsWith("filled"), results);
+    const plan = engine.plan([{ index: 0, label: "Phone", type: "tel", status: "candidate", key: "phone", prefilled: true, current: "312-555-0100" }], data(), role());
+    check("pre-filled phone without your +1 counts as the same", plan.results[0].status === "skipped", plan.results);
+    check("a phone that lost its area code is not the same", !dom.hasValue(Object.assign($("p"), { value: "555-0100" }), "+1 (312) 555-0100"));
+  });
+
+  await attempt("rich editor", async () => {
+    const results = await autofill('<p id="why">Why this role?</p><div id="ed" contenteditable="true" role="textbox" aria-labelledby="why"></div>',
+      [["Why this role?", "First line\nSecond line"]], () => {
+        // Editors such as ProseMirror keep each line in its own paragraph.
+        $("ed").addEventListener("focusout", () => {
+          const text = $("ed").innerText.split(/\n+/).filter(Boolean);
+          $("ed").replaceChildren(...text.map((line) => Object.assign(document.createElement("p"), { textContent: line })));
+        });
+      });
+    check("answer of several lines in a rich editor is Filled", results["Why this role?"]?.startsWith("filled"), results);
+  });
+
+  await attempt("one broken box does not lose the other results", async () => {
+    stage.innerHTML = '<p><label for="fn">First name</label><input id="fn"></p><p><label for="ln">Last name</label><input id="ln"></p>';
+    const adapter = JAH.adapters.generic, original = adapter.fill;
+    let calls = 0;
+    // The page clears Last name each time, and the second try throws.
+    adapter.fill = (field, value) => {
+      if (field.element.id !== "ln") return original(field, value);
+      calls += 1;
+      if (calls > 1) throw Object.assign(new Error("Choose it yourself."), { review: true });
+    };
+    try {
+      const scan = engine.scan();
+      const done = await engine.fill(scan.scanId, engine.plan(scan.fields, data(), role()).fills, null);
+      check("one broken box does not lose the other results", done.some((item) => item.index === 0 && item.status === "filled") && done.length === 2, done);
+    } finally { adapter.fill = original; }
+  });
+
+  await attempt("checkbox group", async () => {
+    stage.innerHTML = '<fieldset><legend>Offices</legend><label><input type="checkbox" name="o"> Chicago</label><label><input type="checkbox" name="o"> Remote</label></fieldset>';
+    const field = dom.findFields(document)[0];
+    check("a choice that vanished from a checkbox list is not reported as ticked", (await controls.verify(field, ["Springfield"])) === false);
+  });
+
+  await attempt("saved Yes ticks a single checkbox", async () => {
+    await autofill('<label><input type="checkbox" id="one"> I can work weekends</label><label><input type="checkbox" id="two"> I can travel</label>', [["I can work weekends", "Yes"]]);
+    check("a saved Yes ticks a single checkbox, others stay empty", $("one").checked && !$("two").checked, [$("one").checked, $("two").checked]);
+  });
+
+  await attempt("accept", async () => {
+    const accepts = (accept) => dom.acceptsFile({ accept }, { name: "Resume.pdf", mimeType: "application/pdf" });
+    check("resume box that accepts any file (*/*) is used", accepts("*/*") && accepts(".pdf") && !accepts(".docx"));
+  });
+
+  // ---------- tracker dates ----------
+  {
+    const late = new Date(2026, 0, 15, 23, 30), early = new Date(2026, 0, 15, 0, 30); // your own clock
+    const entry = (when) => ({ company: "Example", jobTitle: "Analyst", url: "", notes: "", status: "Saved", roleProfileName: "", resumeFilename: "",
+      answersUsed: [], dateSaved: when.toISOString(), updatedAt: when.toISOString(), history: [] });
+    const csv = JAH.tracker.toCsv([entry(late), entry(early)]);
+    check("CSV shows the day on your clock, not UTC", (csv.match(/"2026-01-15"/g) || []).length === 2, csv);
+    const xlsx = new TextDecoder().decode(JAH.excel.buildXlsx([entry(late), entry(early)]));
+    check("Excel shows the day on your clock, not UTC", (xlsx.match(/>2026-01-15</g) || []).length === 4);
+  }
+
+  stage.replaceChildren();
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+  lines.push(`DONE ${lines.length - failed} passed, ${failed} failed`);
+  document.getElementById("out").textContent = lines.join("\n");
+})();
+</script>
+</body>
+</html>
