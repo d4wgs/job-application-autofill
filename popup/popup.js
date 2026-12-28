@@ -4,21 +4,10 @@
 (function () {
   "use strict";
 
-  const { storage, engine } = globalThis.JAH;
+  const JAH = globalThis.JAH;
+  const { storage, engine } = JAH;
+  const { CONTENT_FILES, resultsKey, bestJob } = JAH.filler;
   const $ = (id) => document.getElementById(id);
-
-  // Loaded into the page in this order. Add new adapter files here.
-  const CONTENT_FILES = [
-    "lib/fieldMap.js",
-    "content/dom.js",
-    "content/controls.js",
-    "content/adapters/greenhouse.js",
-    "content/adapters/workday.js",
-    "content/adapters/paylocity.js",
-    "content/adapters/generic.js",
-    "content/engine.js",
-    "content/audit.js",
-  ];
 
   const STATUSES = {
     failed: "Failed",
@@ -27,18 +16,8 @@
     skipped: "Skipped",
   };
 
-  const resultsKey = (tabId) => `results:${tabId}`;
-
   // The last autofill report for the page in this tab, if it is still the same page.
   let currentReport = null;
-
-  // Company and title from the frame most likely to know them (a platform form first).
-  function bestJob(frames) {
-    const known = (frame) => frame.result?.job && (frame.result.job.company || frame.result.job.title);
-    const specific = frames.find((frame) => known(frame) && frame.result.adapterId !== "generic");
-    const found = specific || frames.find(known);
-    return found ? { company: found.result.job.company || "", title: found.result.job.title || "" } : { company: "", title: "" };
-  }
 
   async function activeTab() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -138,163 +117,22 @@
 
   // ---------- autofill ----------
 
-  // The resume as plain text (base64), the only form that can travel to a page frame.
-  async function readResume(role) {
-    const record = await storage.getResume(role.resume.id);
-    if (!record) return null;
-    return { name: record.filename, mimeType: record.mimeType, base64: storage.bytesToBase64(record.bytes) };
-  }
-
-  async function fillFrame(tabId, frame, data, role) {
-    const scan = frame.result;
-    const planned = engine.plan(scan.fields, data, role);
-    const results = planned.results;
-    let fills = planned.fills;
-    const fromAnswer = new Map(planned.fills.filter((item) => item.fromAnswer).map((item) => [item.index, item.value]));
-
-    const describe = (index) => {
-      const { label, required } = scan.fields[index];
-      return { index, label, required };
-    };
-
-    // The resume goes only to a frame that has a resume box, and only if its file exists.
-    let files;
-    if (fills.some((item) => item.upload)) {
-      const resume = await readResume(role);
-      if (resume) {
-        files = { resume };
-      } else {
-        for (const item of fills.filter((fill) => fill.upload)) {
-          results.push({
-            ...describe(item.index),
-            status: "review",
-            reason: "The resume file is missing. Add it again in settings.",
-          });
-        }
-        fills = fills.filter((item) => !item.upload);
-      }
-    }
-    if (!fills.length) return { results, used: [] };
-
-    try {
-      // Only this frame receives values, and only the ones it is about to use.
-      const [response] = await chrome.scripting.executeScript({
-        target: { tabId, documentIds: [frame.documentId] },
-        func: (scanId, items, resumeFiles) => globalThis.JAH.engine.fill(scanId, items, resumeFiles),
-        args: [scan.scanId, fills.map(({ fromAnswer: _, ...item }) => item), files || null],
-      });
-      if (!Array.isArray(response?.result)) throw new Error("No result");
-      const filled = response.result.map((item) => ({ ...describe(item.index), ...item }));
-      // Saved answers that really went into the page, kept for the tracker.
-      const used = filled
-        .filter((item) => item.status === "filled" && fromAnswer.has(item.index))
-        .map((item) => ({ label: item.label, value: fromAnswer.get(item.index) }));
-      return { results: results.concat(filled), used };
-    } catch {
-      return {
-        results: results.concat(
-          fills.map(({ index }) => ({
-            ...describe(index),
-            status: "failed",
-            reason: "The page changed or blocked filling. Check this field.",
-          }))
-        ),
-        used: [],
-      };
-    }
-  }
-
+  // The work itself is in lib/filler.js, shared with the application queue.
   async function autofill() {
     const tab = await activeTab();
-    const key = resultsKey(tab.id);
-    await chrome.storage.session.remove(key);
     currentReport = null;
     renderResults(null);
+    currentReport = await JAH.filler.autofill(tab.id, $("role-select").value);
+    renderResults(currentReport);
+  }
 
-    const data = await storage.getData();
-    const role = data.roleProfiles.find((item) => item.id === $("role-select").value);
-
-    // Blank entries at the end of a list get no block on the page.
-    const filledUpTo = (list, keys) => (list || []).reduce((last, entry, i) => (keys.some((name) => String(entry[name] || "").trim()) ? i + 1 : last), 0);
-
-    const target = { tabId: tab.id, allFrames: true };
-    let frames;
-    let prepared = [];
-    try {
-      await chrome.scripting.executeScript({ target, files: CONTENT_FILES });
-      // Workday: add Work Experience / Education / Languages blocks for your saved entries.
-      prepared = await chrome.scripting.executeScript({
-        target,
-        func: (counts) => globalThis.JAH?.engine?.prepare(counts),
-        args: [{
-          experience: filledUpTo(data.experience, ["jobTitle", "company"]),
-          education: data.education.school.trim() ? 1 : 0,
-          languages: filledUpTo(data.languages, ["language"]),
-        }],
-      });
-      frames = await chrome.scripting.executeScript({
-        target,
-        func: () => globalThis.JAH?.engine?.scan(),
-      });
-    } catch {
-      throw new Error("Chrome does not let extensions work on this page.");
-    }
-
-    const scanned = frames.filter((frame) => frame.result);
-    if (!scanned.length) throw new Error("This page could not be read. Refresh it and try again.");
-
-    // If a platform adapter found its form, fill only that. Fields elsewhere on the
-    // page (a newsletter box on an employer's site, say) are left alone.
-    const hasFields = (frame) => frame.result.fields.length > 0;
-    const specific = scanned.filter((frame) => frame.result.adapterId !== "generic" && hasFields(frame));
-    const targets = specific.length ? specific : scanned;
-    const ignored = scanned.filter((frame) => !targets.includes(frame) && hasFields(frame));
-
-    const items = [];
-    const answersUsed = [];
-    for (const frame of targets) {
-      const { results, used } = await fillFrame(tab.id, frame, data, role);
-      for (const { label, required, status, reason } of results) items.push({ label, required, status, reason });
-      answersUsed.push(...used);
-    }
-
-    const reached = new Set(scanned.map((frame) => frame.result.origin));
-    const blocked = new Set(
-      scanned.flatMap((frame) => frame.result.blockedFrames).filter((origin) => !reached.has(origin))
-    );
-    const notes = [...blocked].map(
-      (origin) => `An embedded frame from ${origin} could not be reached. Fill its fields yourself.`
-    );
-    if (ignored.length) {
-      const names = [...new Set(specific.map((frame) => frame.result.adapterName))].join(" and ");
-      notes.push(`A ${names} form was found, so other fields on this page were left alone.`);
-    }
-    const addedBy = { experience: 0, education: 0, languages: 0 };
-    for (const frame of prepared) {
-      for (const [name, count] of Object.entries(frame.result?.sections || {})) addedBy[name] = (addedBy[name] || 0) + count;
-    }
-    const titles = { experience: "Work Experience", education: "Education", languages: "Languages" };
-    for (const [name, count] of Object.entries(addedBy)) {
-      if (count) notes.push(`Added ${count} ${titles[name]} ${count === 1 ? "block" : "blocks"} for your saved entries. Check them, and delete any you do not need.`);
-    }
-    if (frames.length > scanned.length) notes.push("Part of this page could not be read.");
-
-    const top = scanned.find((frame) => frame.frameId === 0);
-    const report = {
-      time: Date.now(),
-      url: top?.result.url,
-      documentIds: scanned.map((frame) => frame.documentId),
-      roleName: role.name,
-      resumeFilename: role.resume?.filename || "",
-      answersUsed,
-      job: bestJob(targets.concat(top ? [top] : [])),
-      adapters: [...new Set(targets.map((frame) => frame.result.adapterName))],
-      items,
-      notes,
-    };
-    await chrome.storage.session.set({ [key]: report });
-    currentReport = report;
-    renderResults(report);
+  async function fillAccount() {
+    const { kind, items } = await JAH.filler.fillAccount((await activeTab()).id);
+    const left = items.filter((item) => item.status === "review" || item.status === "failed");
+    const button = kind === "account" ? "Create Account" : kind === "email" ? "Next" : "Sign In";
+    return left.length
+      ? left.map((item) => `${item.label}: ${item.reason}`).join(" ")
+      : `Filled. Check it, then press ${button} yourself.`;
   }
 
   // ---------- field audit ----------
@@ -465,6 +303,20 @@
     }
   }
 
+  // For an application filled from this popup. The queue adds its own.
+  async function addToSheet() {
+    const { sheet } = JAH;
+    const tab = await activeTab();
+    const listing = await sheet.readListing(tab.id);
+    const job = currentReport?.job?.title ? currentReport.job : await readJobInfo(tab);
+    const title = job.title || listing?.title;
+    if (!title) throw new Error("This page does not name the job. Click this on the job's page or its form, or add it to your sheet yourself.");
+    const url = currentReport?.url || tab.url || "";
+    const row = await sheet.rowFor({ title, company: listing?.company || job.company, url, roleId: $("role-select").value, score: listing?.score });
+    const answer = await sheet.add(storage.newId(), row);
+    showMessage(sheet.describe(answer), !answer || Boolean(answer.error));
+  }
+
   let editingId = null;
 
   // The saved entry, ready to correct. Closing it keeps the entry as it is.
@@ -511,6 +363,21 @@
     showMessage(`Tracker entry saved.${excel.skipped ? "" : excel.ok ? " Excel file updated." : ` ${excel.error}`}`, !excel.ok);
   }
 
+  // ---------- application queue ----------
+
+  // The queue is a full page. Go to it when it is already open, or open it.
+  async function openQueue() {
+    const { queueTabId } = await chrome.storage.session.get("queueTabId");
+    try {
+      if (!queueTabId) throw new Error("Not open");
+      const tab = await chrome.tabs.update(queueTabId, { active: true });
+      await chrome.windows.update(tab.windowId, { focused: true });
+    } catch {
+      await chrome.tabs.create({ url: chrome.runtime.getURL("queue/queue.html") });
+    }
+    window.close();
+  }
+
   // ---------- events ----------
 
   $("autofill").addEventListener("click", async () => {
@@ -525,6 +392,22 @@
       $("autofill").disabled = false;
     }
   });
+
+  $("fill-account").addEventListener("click", async () => {
+    $("fill-account").disabled = true;
+    showMessage("Filling the account form...");
+    try {
+      showMessage(await fillAccount());
+    } catch (error) {
+      showMessage(error.message || "Something went wrong.", true);
+    } finally {
+      $("fill-account").disabled = false;
+    }
+  });
+
+  $("open-queue").addEventListener("click", () =>
+    openQueue().catch((error) => showMessage(error.message || "The queue could not be opened.", true))
+  );
 
   $("audit").addEventListener("click", async () => {
     $("audit").disabled = true;
@@ -552,6 +435,19 @@
       showMessage(error.message, true);
     }
   });
+
+  $("add-to-sheet").addEventListener("click", async () => {
+    $("add-to-sheet").disabled = true;
+    showMessage("Adding to your Google Sheet...");
+    try {
+      await addToSheet();
+    } catch (error) {
+      showMessage(error.message || "Something went wrong.", true);
+    } finally {
+      $("add-to-sheet").disabled = false;
+    }
+  });
+  JAH.sheet.get().then(({ connected }) => { $("add-to-sheet").hidden = !connected; });
 
   $("save-to-tracker").addEventListener("click", async () => {
     $("save-to-tracker").disabled = true;
@@ -592,7 +488,10 @@
     ...storage.STATUSES.map((status) => element("option", { value: status, textContent: status }))
   );
 
-  renderRoles()
+  const ready = renderRoles()
     .then(showSavedResults)
     .catch((error) => showMessage(error.message, true));
+
+  // For popup/review.js. `ready` settles once any saved Autofill results are shown.
+  JAH.popup = { CONTENT_FILES, activeTab, element, bestJob, renderRoles, ready, hasResults: () => Boolean(currentReport) };
 })();

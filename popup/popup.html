@@ -7,7 +7,47 @@
 </head>
 <body>
   <h1>Job Application Autofill</h1>
+  <button type="button" id="open-queue" class="primary">Fill several applications</button>
 
+  <div role="tablist" aria-label="What to do">
+    <button type="button" role="tab" id="tab-review" aria-controls="panel-review" aria-selected="true">Review job</button>
+    <button type="button" role="tab" id="tab-autofill" aria-controls="panel-autofill" aria-selected="false" tabindex="-1">Autofill</button>
+  </div>
+
+  <div role="tabpanel" id="panel-review" aria-labelledby="tab-review">
+    <button type="button" id="review-job" class="primary">Review this listing</button>
+    <p class="note">Reads the job listing on this page. It clicks and changes nothing.</p>
+    <p id="review-message" role="status" aria-live="polite" hidden></p>
+
+    <section id="review" hidden>
+      <h2 id="review-title"></h2>
+      <div id="review-score">
+        <p><strong id="review-number"></strong> <span id="review-label"></span></p>
+        <p id="review-basis" class="reason"></p>
+        <p id="review-interns" class="reason"></p>
+      </div>
+      <ul id="review-dealbreakers"></ul>
+      <dl id="review-facts"></dl>
+      <ul id="review-warnings"></ul>
+      <h3 id="review-why">Why this score</h3>
+      <ul id="review-parts" class="points"></ul>
+      <details id="review-required" hidden>
+        <summary></summary>
+        <ul class="points"></ul>
+      </details>
+      <details id="review-preferred" hidden>
+        <summary></summary>
+        <ul class="points"></ul>
+      </details>
+      <details id="review-sources" hidden>
+        <summary>Where this came from</summary>
+        <ul class="points"></ul>
+      </details>
+      <p id="review-about" class="note"></p>
+    </section>
+  </div>
+
+  <div role="tabpanel" id="panel-autofill" aria-labelledby="tab-autofill" hidden>
   <p id="no-roles" hidden>Create a role profile in settings first.</p>
 
   <div id="controls" hidden>
@@ -17,7 +57,8 @@
     <p class="note">Workday and Greenhouse forms use their own fillers.
       <span class="badge">Experimental</span> Any other page uses the generic filler.
       Always check every field before you submit.</p>
-    <button type="button" id="audit" title="Saves a report of every field on this page and how it would be handled. Fills nothing.">Field audit (fills nothing)</button>
+    <button type="button" id="fill-account" title="Create Account and Sign In pages, on any employer's site. You press the button yourself.">Fill account form</button>
+    <button type="button" id="audit"title="Saves a report of every field on this page and how it would be handled. Fills nothing.">Field audit (fills nothing)</button>
   </div>
 
   <p id="message" role="status" aria-live="polite" hidden></p>
@@ -29,6 +70,7 @@
     <ul id="result-list"></ul>
   </section>
 
+  <button type="button" id="add-to-sheet" hidden title="Click it after you submit. The application queue does this by itself.">I submitted this: add to Google Sheet</button>
   <button type="button" id="save-to-tracker">Save to tracker</button>
   <button type="button" id="edit-saved" hidden>Edit saved details</button>
 
@@ -52,13 +94,20 @@
       <button type="button" id="track-cancel">Close</button>
     </div>
   </form>
+  </div>
 
   <button type="button" id="open-settings">Open settings</button>
 
   <script src="../lib/storage.js"></script>
   <script src="../lib/excel.js"></script>
-  <script src="../lib/fieldMap.js"></script>
+  <script src="../lib/fieldMap.js"></script><script src="../lib/questions.js"></script><script src="../lib/choices.js"></script>
   <script src="../content/engine.js"></script>
+  <script src="../lib/jobReview.js"></script>
+  <script src="../lib/skills.js"></script>
+  <script src="../lib/jobScore.js"></script>
+  <script src="../lib/filler.js"></script>
+  <script src="../lib/sheet.js"></script>
   <script src="popup.js"></script>
+  <script src="review.js"></script>
 </body>
 </html>

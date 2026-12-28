@@ -1,0 +1,245 @@
+// The "Review job" tab: reads the listing on the page when you click, shows its facts and score.
+// The page-side script only returns text. Everything is worked out here.
+
+(function () {
+  "use strict";
+
+  const { storage, jobReview, jobScore, popup } = globalThis.JAH;
+  const { CONTENT_FILES, activeTab, element } = popup;
+  const $ = (id) => document.getElementById(id);
+
+  const reviewKey = (tabId) => `review:${tabId}`;
+  const NOT_LISTED = "Not listed";
+
+  // ---------- tabs ----------
+
+  const TABS = ["review", "autofill"];
+
+  function showTab(name, focus) {
+    for (const tab of TABS) {
+      const selected = tab === name;
+      $(`tab-${tab}`).setAttribute("aria-selected", String(selected));
+      $(`tab-${tab}`).tabIndex = selected ? 0 : -1;
+      $(`panel-${tab}`).hidden = !selected;
+    }
+    if (focus) $(`tab-${name}`).focus();
+  }
+
+  for (const tab of TABS) {
+    $(`tab-${tab}`).addEventListener("click", () => showTab(tab));
+    $(`tab-${tab}`).addEventListener("keydown", (event) => {
+      const to = { ArrowLeft: TABS[(TABS.indexOf(tab) + 1) % 2], ArrowRight: TABS[(TABS.indexOf(tab) + 1) % 2], Home: TABS[0], End: TABS[1] }[event.key];
+      if (!to) return;
+      event.preventDefault();
+      showTab(to, true);
+    });
+  }
+
+  // ---------- showing a review ----------
+
+  function showMessage(text, isError) {
+    $("review-message").textContent = text;
+    $("review-message").classList.toggle("error", Boolean(isError));
+    $("review-message").hidden = !text;
+  }
+
+  function fact(name, values, notes = []) {
+    const shown = values.filter(Boolean);
+    return [
+      element("dt", { textContent: name }),
+      element("dd", { className: shown.length ? "" : "missing" },
+        ...(shown.length ? shown : [NOT_LISTED]).map((text) => element("span", { textContent: text })),
+        ...notes.filter(Boolean).map((text) => element("span", { className: "reason", textContent: text }))),
+    ];
+  }
+
+  function points(id, name, items) {
+    const box = $(id);
+    box.hidden = !items.length;
+    box.open = false;
+    if (name) box.querySelector("summary").textContent = `${name} (${items.length})`;
+    box.querySelector("ul").replaceChildren(...items);
+  }
+
+  const INTERNSHIPS = {
+    Yes: "Internships count towards this",
+    No: "Internships do not count",
+    "": "Does not say whether internships count",
+  };
+
+  function yearsNotes({ years, internships }) {
+    const notes = years.others.slice(0, 4).map((item) => `${item.preferred ? "Preferred" : "Also"}: ${item.text}`);
+    // Only worth saying when the listing asks for experience at all.
+    if (years.min > 0 || years.others.length || internships.value) notes.push(INTERNSHIPS[internships.value]);
+    return [...new Set(notes)];
+  }
+
+  const notice = ({ text, source }) =>
+    element("li", {}, element("strong", { textContent: text }), ...(source ? [element("span", { className: "reason", textContent: source })] : []));
+
+  function renderScore(result) {
+    const { score, label, known, total, parts, withInternships, dealbreakers } = result;
+    $("review-score").className = score === null ? "" : score >= 75 ? "good" : score >= 50 ? "maybe" : "poor";
+    $("review-number").textContent = score === null ? "No score" : String(score);
+    $("review-label").textContent = score === null ? "" : `out of 100: ${label}`;
+
+    const sum = `${result.pointsUsed} of ${result.weightUsed} points`;
+    $("review-basis").textContent = `Based on ${known} of ${total} parts. ` + (score === null
+      ? "A score needs at least two, one of them experience or skills. See below for what is missing."
+      : dealbreakers.length ? `Kept at 20 or below by a dealbreaker (${sum}).`
+      : result.farShort ? `Kept below 50: it asks for over two years more than you have (${sum}).` : `${sum}.`);
+    $("review-interns").textContent = withInternships
+      ? `With your internships counted (${withInternships.years} ${withInternships.years === 1 ? "year" : "years"}): ${withInternships.score}. The listing does not say if they count.`
+      : "";
+    $("review-interns").hidden = !withInternships;
+
+    $("review-dealbreakers").replaceChildren(...dealbreakers.map((item) => notice({ ...item, text: `Dealbreaker: ${item.text}` })));
+    $("review-dealbreakers").hidden = !dealbreakers.length;
+
+    $("review-why").textContent = score === null ? "What could be scored" : "Why this score";
+    $("review-parts").replaceChildren(...parts.map((part) =>
+      element("li", {},
+        element("span", { className: "part-head" },
+          element("span", { textContent: part.name }),
+          element("span", { className: part.fit === null ? "unscored" : "", textContent: part.fit === null ? "Not scored" : `${part.points} of ${part.weight}` })),
+        ...[part.reason, ...part.details].map((text) => element("span", { textContent: text })))
+    ));
+  }
+
+  // The score is worked out each time from your current preferences, never saved.
+  function render(review, data) {
+    $("review").hidden = !review;
+    if (!review) return;
+    const { job } = review;
+    const roleNames = data.roleProfiles.map((role) => role.name).join("\n");
+    const result = jobScore.score(job, { ...data.review, titles: data.review.titles.trim() || roleNames });
+
+    $("review-title").textContent = job.title || "Job title not listed";
+    renderScore(result);
+    const pay = job.salaries.map((salary) => jobReview.salaryText(salary) + (salary.label ? ` (${salary.label})` : ""));
+    $("review-facts").replaceChildren(
+      ...fact("Company", [job.company]),
+      ...fact("Location", job.places),
+      ...fact("Work arrangement", [job.arrangement.value], [job.arrangement.alsoSays && `Also says: ${job.arrangement.alsoSays}`]),
+      ...fact("Salary", [...new Set(pay)]),
+      ...fact("Experience required", [job.years.text], yearsNotes(job))
+    );
+
+    const stopped = new Set(result.dealbreakers.map((item) => item.kind));
+    const warnings = job.warnings.filter((warning) => !stopped.has(warning.kind));
+    if (result.placeWarning) warnings.unshift({ text: result.placeWarning, source: "" });
+    $("review-warnings").replaceChildren(...warnings.map(notice));
+    $("review-warnings").hidden = !warnings.length;
+
+    const plain = (text) => element("li", { textContent: text });
+    points("review-required", "Required", job.qualifications.required.map(plain));
+    points("review-preferred", "Preferred", job.qualifications.preferred.map(plain));
+
+    const sources = [
+      ["Work arrangement", job.arrangement.source],
+      ...job.salaries.map((salary) => ["Salary", salary.source]),
+      ["Experience", job.years.source],
+      ...job.years.others.map((item) => ["Experience", item.source]),
+      ["Internships", job.internships.source],
+    ].filter(([, source]) => source);
+    const seen = new Set();
+    points("review-sources", "", sources
+      .filter(([name, source]) => !seen.has(name + source) && seen.add(name + source))
+      .map(([name, source]) => element("li", {}, element("strong", { textContent: name }), element("span", { textContent: source }))));
+
+    const time = new Date(review.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("review-about").textContent = `Read at ${time} from the ${review.textFrom}. The facts and score come from word rules, so check anything that matters in the listing.`;
+  }
+
+  // ---------- reading the page ----------
+
+  const PROBLEMS = {
+    list: "This page shows several jobs. Open one job's own page, then click Review this listing.",
+    form: "This looks like an application form. Open the job listing first.",
+    none: "No job listing was found on this page.",
+  };
+
+  async function reviewJob() {
+    const tab = await activeTab();
+    const key = reviewKey(tab.id);
+    await chrome.storage.session.remove(key);
+    render(null);
+
+    const target = { tabId: tab.id, allFrames: true };
+    let frames;
+    try {
+      await chrome.scripting.executeScript({ target, files: [...CONTENT_FILES, "content/jobReader.js"] });
+      frames = await chrome.scripting.executeScript({ target, func: () => globalThis.JAH?.jobReader?.read() });
+    } catch {
+      throw new Error("Chrome does not let extensions work on this page.");
+    }
+    const read = frames.filter((frame) => frame.result);
+    if (!read.length) throw new Error("This page could not be read. Refresh it and try again.");
+
+    // The page itself first; a listing embedded in it (Greenhouse) when the page has none.
+    const top = read.find((frame) => frame.frameId === 0);
+    const jobs = read.filter((frame) => frame.result.status === "job");
+    const found = jobs.find((frame) => frame === top) || jobs.sort((a, b) => b.result.lines.length - a.result.lines.length)[0];
+    if (!found) {
+      const status = ["list", "form"].find((name) => read.some((frame) => frame.result.status === name)) || "none";
+      const blocked = [...new Set(read.flatMap((frame) => frame.result.blockedFrames))];
+      throw new Error(PROBLEMS[status] + (status !== "list" && blocked.length ? ` Part of the page comes from ${blocked.join(", ")} and can't be read here. Open that page directly.` : ""));
+    }
+
+    const review = {
+      time: Date.now(),
+      url: found.result.url,
+      frameId: found.frameId,
+      documentId: found.documentId,
+      pageTitle: found.result.pageTitle,
+      textFrom: found.result.textFrom,
+      job: jobReview.parse(found.result),
+    };
+    await chrome.storage.session.set({ [key]: review });
+    render(review, await storage.getData());
+  }
+
+  // A saved review is shown again only while the tab still shows the same job. Some
+  // sites swap jobs without a new address, so the visible title is compared too.
+  async function showSavedReview() {
+    const tab = await activeTab();
+    const key = reviewKey(tab.id);
+    const review = (await chrome.storage.session.get(key))[key];
+    if (!review) return false;
+    let current = [];
+    try {
+      current = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        func: () => ({ url: location.href, pageTitle: globalThis.JAH?.jobReader?.pageTitle() }),
+      });
+    } catch {
+      // The tab now shows a page we cannot look at, so the review is stale.
+    }
+    const frame = current.find((item) => item.documentId === review.documentId);
+    if (frame?.result?.url === review.url && frame.result.pageTitle === review.pageTitle) {
+      render(review, await storage.getData());
+      return true;
+    }
+    await chrome.storage.session.remove(key);
+    return false;
+  }
+
+  $("review-job").addEventListener("click", async () => {
+    $("review-job").disabled = true;
+    showMessage("Reading the listing...");
+    try {
+      await reviewJob();
+      showMessage("");
+    } catch (error) {
+      showMessage(error.message || "Something went wrong.", true);
+    } finally {
+      $("review-job").disabled = false;
+    }
+  });
+
+  // Review job is the first thing you see, unless this page was filled and has results to show.
+  popup.ready
+    .then(showSavedReview)
+    .then((shown) => { if (!shown && popup.hasResults()) showTab("autofill"); })
+    .catch((error) => showMessage(error.message, true));
+})();

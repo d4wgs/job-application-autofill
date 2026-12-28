@@ -202,7 +202,151 @@ summary {
   font-weight: 600;
 }
 
+#fill-account,
 #audit {
   width: 100%;
   margin-top: 8px;
+}
+
+#open-queue {
+  margin-bottom: 12px;
+}
+
+/* ---------- tabs ---------- */
+
+[role="tablist"] {
+  display: flex;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #aab2bd;
+}
+
+[role="tab"] {
+  flex: 1;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: #55606e;
+}
+
+[role="tab"][aria-selected="true"] {
+  color: #1f5fa8;
+  font-weight: 600;
+  border-bottom-color: #1f5fa8;
+}
+
+/* ---------- job review ---------- */
+
+#review-message.error {
+  color: #a31616;
+}
+
+#review {
+  margin: 12px 0;
+  padding-top: 12px;
+  border-top: 1px solid #e2e5e9;
+  overflow-wrap: anywhere;
+}
+
+#review-facts {
+  margin: 0 0 10px;
+}
+
+#review-facts dt {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #55606e;
+}
+
+#review-facts dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-weight: 600;
+}
+
+#review-facts dd.missing,
+#review-facts .reason {
+  font-weight: 400;
+  color: #55606e;
+}
+
+#review-warnings li,
+#review-dealbreakers li {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  background: #fff6da;
+  border: 1px solid #e4c65b;
+  border-radius: 5px;
+}
+
+#review-dealbreakers li {
+  background: #fdeaea;
+  border-color: #d89a9a;
+}
+
+#review-score {
+  padding: 8px 10px;
+  border-left: 5px solid #aab2bd;
+  background: #f1f3f6;
+}
+
+#review-score p {
+  margin: 0;
+}
+
+#review-score.good {
+  border-left-color: #1f7a43;
+  background: #e6f6ec;
+}
+
+#review-score.maybe {
+  border-left-color: #c79a1c;
+  background: #fff6da;
+}
+
+#review-score.poor {
+  border-left-color: #a31616;
+  background: #fdeaea;
+}
+
+#review-number {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+#review-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#review-why {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.part-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.part-head .unscored {
+  font-weight: 400;
+  color: #55606e;
+}
+
+#review details {
+  margin: 8px 0;
+}
+
+.points li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  border-top: 1px solid #e2e5e9;
+  font-size: 13px;
 }
