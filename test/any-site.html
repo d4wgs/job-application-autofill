@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Made-up employer site</title></head>
+<body>
+<!-- TEST ONLY. A made-up careers site that is not Workday, with the layouts other platforms use.
+     ?view=one of VIEWS below  &frame=1 puts the view in a frame that appears late -->
+<header><form role="search"><input name="keyword" aria-label="Search jobs"><input name="location" aria-label="City"></form><button type="button">Sign in</button></header>
+<div id="main"></div>
+<script>
+  const query = new URLSearchParams(location.search);
+  window.__pressed = [];
+  if (query.get("named")) document.head.append(Object.assign(document.createElement("script"), { type: "application/ld+json", textContent: JSON.stringify({ "@type": "JobPosting", title: "Fund Accountant", hiringOrganization: { name: "Made-up Bank" } }) }));
+  const box = (id, label, type = "text", more = "") => `<p><label for="${id}">${label}</label> <input id="${id}" name="${id}" type="${type}" ${more}></p>`;
+  const VIEWS = {
+    job: () => "<p>We are hiring.</p><button type=button>Apply now</button>",
+    email: () => `<h2>Create an account or sign in</h2><div>${box("mail", "Email address", "email")}<button type=button>Next</button></div>`,
+    signin: () => `<h2>Returning candidates</h2><form>${box("user", "Username")}${box("pw", "Password", "password")}<button>Log in</button></form>`,
+    create: () => `<h2>Create your account</h2><form>${box("first", "First Name")}${box("last", "Last Name")}${box("mail", "Email", "email")}${box("mail2", "Confirm Email", "email")}
+      ${box("pw", "Password", "password", 'autocomplete="new-password"')}${box("pw2", "Re-enter password", "password")}
+      <p><input type="checkbox" id="terms"><label for="terms">I agree to the privacy policy</label></p>
+      <p><input type="checkbox" id="promo"><label for="promo">I agree to get job alerts and marketing emails</label></p>
+      <input name="website" tabindex="-1" style="position:absolute;left:-9999px"><button>Register</button></form>`,
+    taleo: () => `<h2>New user registration</h2><form>${box("mail", "Email", "email")}${box("pw", "Password", "password")}${box("pw2", "Confirm password", "password")}
+      ${box("first", "First Name")}${box("last", "Last Name")}${box("city", "City")}${box("zip", "Zip Code")}<button>Register</button></form>`,
+    form: () => `<h2>Your details</h2><form>${box("first", "First Name")}${box("last", "Last Name")}${box("mail", "Email", "email")}${box("color", "Favorite color")}<div id="extra"></div><button type=button>Continue</button></form>`,
+    second: () => `<h2>Address</h2><form>${box("city", "City")}${box("zip", "Zip Code")}<button type=button>Continue</button></form>`,
+    review: () => "<h2>Review your application</h2><p>All good.</p><button type=button>Submit application</button>",
+    both: () => `<h2>Sign in</h2><form>${box("mailA", "Email", "email")}${box("pwA", "Password", "password")}<button>Sign in</button></form>
+      <h2>Create account</h2><form>${box("mailB", "Email", "email")}${box("pwB", "Password", "password")}${box("pwC", "Confirm password", "password")}<button>Create account</button></form>`,
+    change: () => `<h2>Change password</h2><form>${box("old", "Current password", "password")}${box("pw", "New password", "password")}<button>Save</button></form>`,
+    pin: () => `<h2>Sign in</h2><form>${box("pin", "One-time code", "password")}<button>Sign in</button></form>`,
+    news: () => `<h2>Join our talent community</h2><form>${box("mail", "Email", "email")}<button>Sign up</button></form>`,
+  };
+  // Used with ?go=1, where the page's own buttons work.
+  VIEWS.phone = () => `<h2>Contact</h2><form>${box("first", "First Name")}${box("last", "Last Name")}${box("phone", "Phone", "tel", "required")}<p id="phone-error" role="alert"></p><button type=button>Next</button></form>`;
+  VIEWS.single = () => `<h2>Apply here</h2><form>${box("first", "First Name", "text", "required")}${box("last", "Last Name", "text", "required")}${box("mail", "Email", "email", "required")}${box("color", "Favorite color", "text", "required")}<button>Submit application</button></form>`;
+  VIEWS.agree = () => `<h2>Your details</h2><form>${box("first", "First Name")}${box("last", "Last Name")}${box("mail", "Email", "email")}<p>By clicking Continue you agree to our terms.</p><button type=button>Continue</button></form>`;
+  VIEWS.sent = () => "<h2>Thank you for applying!</h2><p>We will be in touch.</p>";
+  const three = box("first", "First Name") + box("last", "Last Name") + box("mail", "Email", "email");
+  VIEWS.lists = () => `<h2>Teams</h2><form>${three}<p><span id="team-label">Our teams are described on the careers page and each of them has its own way of working. Which internal team would you like to join first? (Recruiters may suggest another.)</span>
+    <button type="button" id="team" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-required="true" aria-labelledby="team-label">Select one</button></p><div id="team-list"></div><button type=button>Continue</button></form>`;
+  VIEWS.skippable = () => `<h2>More</h2><form>${three}${box("planet", "Favorite planet", "text", "required")}<button type=button>Continue</button></form>`;
+  VIEWS.noskip = () => `<h2>More</h2><form>${three}${box("moon", "Favorite moon", "text", "required")}<p id="moon-error" role="alert"></p><button type=button>Continue</button></form>`;
+  VIEWS.pay = () => `<h2>More</h2><form>${three}${box("pay", "Desired salary", "text", "required")}<button type=button>Continue</button></form>`;
+  VIEWS.unmarked = () => `<h2>More</h2><form>${three}${box("river", "Favorite river")}<p id="moon-error" role="alert"></p><button type=button>Continue</button></form>`;
+  addEventListener("click", ({ target }) => {
+    const list = document.getElementById("team-list"), team = document.getElementById("team");
+    if (target === team) {
+      team.setAttribute("aria-expanded", "true");
+      setTimeout(() => { list.innerHTML = '<div role="listbox"><div role="option">Team Red</div><div role="option">Team Blue</div></div>'; }, 300);
+    } else if (target.matches('[role="option"]')) { team.textContent = window.__team = target.textContent; list.innerHTML = ""; team.setAttribute("aria-expanded", "false"); }
+  });
+  addEventListener("keydown", (event) => { if (event.key === "Escape" && document.getElementById("team")) { document.getElementById("team-list").innerHTML = ""; document.getElementById("team").setAttribute("aria-expanded", "false"); } });
+  const GO = { job: "phone", phone: "second", second: "review", lists: "review", skippable: "review", noskip: "review", pay: "review", unmarked: "review" };
+  addEventListener("click", (event) => {
+    if (!query.get("go") || !event.target.closest("#main button:not(#team)")) return;
+    const must = document.getElementById("moon") || document.getElementById("river");
+    if (must && !must.value) {
+      must.setAttribute("aria-invalid", "true");
+      document.getElementById("moon-error").textContent = "Please answer this question";
+      return;
+    }
+    const phone = document.getElementById("phone");
+    if (phone && !/^\d{3}-\d{3}-\d{4}$/.test(phone.value)) {
+      phone.setAttribute("aria-invalid", "true");
+      phone.setAttribute("aria-describedby", "phone-error");
+      document.getElementById("phone-error").textContent = "Use the format 555-555-5555";
+      phone.oninput = () => { if (/^\d{3}-\d{3}-\d{4}$/.test(phone.value)) { phone.removeAttribute("aria-invalid"); document.getElementById("phone-error").textContent = ""; } };
+      return;
+    }
+    if (GO[window.__view]) setTimeout(() => window.__show(GO[window.__view]), 200);
+  });
+  // Reduced copies of real pages, read live 2026-12-25 (nothing typed there). "adppassword" is a guess.
+  VIEWS.sf = () => `<h2>Career Opportunities: Create an Account</h2><form>${box("fbclc_userName", "Email Address: *")}${box("fbclc_emailConf", "Retype Email Address: *")}
+    ${box("fbclc_pwd", "Choose Password: *", "password")}<input type="button" value="Show">${box("fbclc_pwdConf", "Retype Password: *", "password")}<input type="button" value="Show">
+    ${box("fbclc_fName", "First Name: *")}${box("fbclc_lName", "Last Name: *")}${box("fbclc_phoneNumber", "Phone Number: *")}
+    <label for="fbclc_country">Country/Region of Residence: *</label><select id="fbclc_country" name="fbclc_country"><option>No Selection</option><option>Canada</option><option>United States</option></select>
+    ${box("fbclc_emailEnabled", "Notification:", "checkbox")}${box("fbclc_campaignEmailEnabled", "Hear more about career opportunities", "checkbox")}<button>Create Account</button></form>`;
+  VIEWS.sflogin = () => `<h2>Already have an account?</h2><form>${box("username", "Email Address: *", "text", 'autocomplete="username"')}${box("password", "Password: *", "password", 'autocomplete="current-password"')}
+    <input type="button" value="Show"><button>Sign In</button></form><h2>Not a registered user yet?</h2><a href="#">Create an account</a>`;
+  VIEWS.taleologin = () => `<h2>Previous Applicants</h2><form>${box("email", "Email:", "email", 'autocomplete="off"')}<input type="text" style="display:none"><input type="password" style="display:none">
+    ${box("cwsPassword", "Password:", "password", 'autocomplete="off"')}<button>Login</button></form>`;
+  customElements.define("sdf-input", class extends HTMLElement {
+    connectedCallback() {
+      this.attachShadow({ mode: "open" }).innerHTML = `<div><label for="input"></label><input id="input" name="sdf-input" type="${this.getAttribute("type")}"></div>`;
+      this.shadowRoot.querySelector("label").textContent = this.getAttribute("label");
+    }
+  });
+  VIEWS.adp = () => `<div>Welcome!</div><form><div><sdf-input id="userEmail" type="text" label="Email Address" autocomplete="email"></sdf-input></div><sdf-button>Continue</sdf-button><div><sdf-button>Use phone number</sdf-button></div></form>`;
+  VIEWS.adppassword = () => `<div>Welcome!</div><form><div><sdf-input id="userPassword" type="password" label="Password"></sdf-input></div><sdf-button>Sign in</sdf-button></form>`;
+  // Accounts that work with ?go=1, a robot check, and an Apply button in the job's own header that opens a menu.
+  VIEWS.wrong = () => `<h2>Returning candidates</h2><form>${box("user", "Username")}${box("pw", "Password", "password")}<p id="bad" role="alert"></p><button>Log in</button></form><a href="#">Don't have an account? Create an account</a>`;
+  VIEWS.robot = () => VIEWS.create().replace("<button>Register", '<div class="g-recaptcha" style="width:300px;height:70px">I am not a robot</div><button>Register');
+  VIEWS.menu = () => `<header><h1>Analyst</h1><button type="button">Apply Now</button></header><div id="choices"></div><p>We are hiring.</p>`;
+  VIEWS.last = () => `<h2>Almost done</h2><p>Your details are saved.</p><button type="button">Apply</button>`;
+  VIEWS.loose = () => `<h2>Apply here</h2>${box("first", "First Name")}${box("last", "Last Name")}<button type="button">Apply now</button>`;
+  VIEWS.before = () => `<p>If you have already applied, sign in to see your status.</p><p>Have you already applied?</p><button type="button">Apply now</button>`;
+  GO.before = "second"; GO.skippable = query.get("last") ? "last" : GO.skippable; GO.second = query.get("last") ? "last" : GO.second;
+  VIEWS.pop = () => `<p>We are hiring.</p><button type="button">Apply now</button>`;
+  addEventListener("click", (event) => {
+    if (!query.get("go")) return;
+    const text = event.target.closest("button, a")?.textContent || "", view = window.__view;
+    if (view === "wrong" && text === "Log in") setTimeout(() => { document.getElementById("bad").textContent = "Invalid username or password"; }, 200);
+    if (view === "wrong" && /Create an account/.test(text)) window.__show("create");
+    if (view === "create" && text === "Register") setTimeout(() => window.__show("second"), 200);
+    if (view === "menu" && text === "Apply Now") document.getElementById("choices").innerHTML = "<button type=button>Apply with LinkedIn</button><button type=button>Apply Manually</button>";
+    if (view === "menu" && text === "Apply Manually") setTimeout(() => window.__show("second"), 200);
+  });
+  window.__show = (name) => { window.__view = name; document.getElementById("main").innerHTML = VIEWS[name](); };
+  addEventListener("click", (event) => { const button = event.target.closest("button"); if (button) window.__pressed.push(button.textContent); }, true);
+  addEventListener("submit", (event) => { event.preventDefault(); window.__pressed.push("SUBMIT"); }, true);
+  if (query.get("frame")) {
+    setTimeout(() => { document.getElementById("main").innerHTML = `<iframe width="700" height="400" src="any-site.html?view=${query.get("view")}"></iframe>`; }, 1500);
+  } else window.__show(query.get("view") || "job");
+</script>
+</body>
+</html>

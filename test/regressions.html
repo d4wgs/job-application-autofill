@@ -19,7 +19,7 @@
   globalThis.chrome = globalThis.chrome || {};
   chrome.storage = chrome.storage || { local: { get: async () => ({}), set: async () => {} }, session: {} };
 </script>
-<script src="../lib/fieldMap.js"></script>
+<script src="../lib/fieldMap.js"></script><script src="../lib/questions.js"></script><script src="../lib/choices.js"></script>
 <script src="../content/dom.js"></script>
 <script src="../content/controls.js"></script>
 <script src="../content/adapters/workday.js"></script>
@@ -70,8 +70,8 @@
       yesNo("ok1", "Are you legally authorized to work in the United States?") +
       yesNo("ok2", "Will you now or in the future require sponsorship to be authorized to work in the US?") +
       yesNo("ok3", "Are you at least 18 years of age?"));
-    check("'authorized to work without sponsorship' left for you", $("q1").value === "", $("q1").value);
-    check("'are you under 18' left for you", $("q2").value === "", $("q2").value);
+    check("'authorized to work without sponsorship' uses both answers", $("q1").value === "Yes", $("q1").value);
+    check("'are you under 18' is the opposite of 18+", $("q2").value === "No", $("q2").value);
     check("'can you perform the job with accommodation' left for you", $("q3").value === "", $("q3").value);
     check("conviction question that mentions the military left for you", $("q4").value === "", $("q4").value);
     check("question about a veteran's spouse left for you", $("q5").value === "", $("q5").value);
@@ -88,6 +88,42 @@
     check("'worked for at least 2 years' is not 'worked here before'", w1.value === "", w1.value);
     check("'worked at a bank' is not 'worked here before'", w2.value === "", w2.value);
     check("'ever worked for <employer>' still filled", w3.value === "No", w3.value);
+  });
+
+  // ---------- everyday questions (wordings from a Field audit, 2026-12-26) ----------
+  await attempt("everyday questions", async () => {
+    const more = {
+      profile: { firstName: "Alexandra", lastName: "Sample", nonCompete: "No", relatives: "No", relocate: "Yes", onsite: "Yes", travel: "Yes", aiOptOut: "No", futureContact: "Yes" },
+      sensitive: { workAuthorized: "Yes", sponsorship: "No", workStatus: "U.S. Citizen" },
+      preferences: { tickConsent: true },
+    };
+    // Each question alone on a page. Returns the chosen option.
+    const ask = async (question, own = more, options = ["Yes", "No"]) => {
+      stage.innerHTML = `<p><label for="e">${question}</label><select id="e"><option value="">Select One</option>${options.map((text) => `<option>${text}</option>`).join("")}</select></p>`;
+      const scan = engine.scan();
+      const plan = engine.plan(scan.fields, data(own), role());
+      await engine.fill(scan.scanId, plan.fills, null);
+      return $("e").selectedIndex > 0 ? $("e").value : "";
+    };
+    const FORM = [
+      ["Are you currently a party to a non-compete or similar agreement that may prevent/limit your hiring by Made-up Software?", "No"],
+      ["Are you authorized to work in the country you are applying?", "Yes"],
+      ["Will you now or in the future require sponsorship for employment in the country you are applying?", "No"],
+      ["Do you have a relative or are in a relationship with someone already working at Made-up Software.", "No"],
+      ["If Hired, are you willing to relocate to Job location posted on your own expenses?", "Yes"],
+      ["By proceeding with this application, you confirm that the responses provided to the questions above are accurate and truthful. You acknowledge that you will be bound by them.", "Yes"],
+      ["Do you request to opt-out of the use of artificial intelligence in the recruitment process?", "No"],
+      ["Do you agree to be contacted in future if you are a good fit for another role?", "Yes"],
+    ];
+    for (const [question, want] of FORM) { const got = await ask(question); check(`fills: ${question.slice(0, 70)}`, got === want, got); }
+    const status = await ask("What is your current U.S. work authorization status?", more, ["U.S. Citizen", "Permanent Resident", "Visa holder"]);
+    check("fills: work authorization status", status === "U.S. Citizen", status);
+    const empty = { profile: { firstName: "Alexandra" }, sensitive: {}, preferences: {} };
+    for (const [question] of FORM) { const got = await ask(question, empty); check(`left for you without an answer: ${question.slice(0, 50)}`, got === "", got); }
+    for (const question of ["Are you willing to sign a non-compete agreement?", "Do you have a relative who works for a government agency?", "Are you willing to travel 75% of the time?",
+      "Are you able to work without relocating?", "I agree to a background check and confirm my answers are accurate.", "Do you agree to receive text messages about future jobs?"]) {
+      const got = await ask(question); check(`still left for you: ${question}`, got === "", got);
+    }
   });
 
   // ---------- lists ----------

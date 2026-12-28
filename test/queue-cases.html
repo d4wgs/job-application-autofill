@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue and account checks</title>
+<style>body { font: 14px sans-serif; max-width: 1000px; margin: 20px auto; } pre { white-space: pre-wrap; } iframe { width: 900px; height: 500px; }</style>
+</head>
+<body>
+<h1>Queue and account checks</h1>
+<!-- Self-running: serve the PROJECT folder and open this page. All data is made up.
+     Runs the real queue page with a stand-in for Chrome; each "tab" is a frame below. -->
+<pre id="out">Running...</pre>
+<div id="tabs"></div>
+<iframe id="queue"></iframe>
+
+<script>
+  const listeners = { message: [], updated: [], removed: [], created: [] };
+  const tabs = new Map();
+  const log = { created: 0, documents: 0, activated: [], closed: [], asked: [], badge: "" };
+  let allow = true;
+  const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+  const area = () => {
+    let data = {};
+    return {
+      get: async (key) => copy(typeof key === "string" ? (key in data ? { [key]: data[key] } : {}) : data),
+      set: async (more) => { Object.assign(data, copy(more)); },
+      remove: async (key) => { delete data[key]; },
+      clear: async () => { data = {}; },
+    };
+  };
+  const event = (list) => ({ addListener: (listener) => list.push(listener) });
+  // The account code only trusts real Workday pages, so the stand-in is let in here, in the test only.
+  const loosen = (text) => text
+    .replace('isTop && location.protocol === "https:" && /\\.(myworkdayjobs|myworkdaysite)\\.com$/', "/^localhost$/")
+    .replace('if (location.protocol !== "https:")', "if (false)")
+    .replace("login.host !== location.hostname", "false");
+  const tabOf = (id) => { const tab = tabs.get(id); if (!tab) throw new Error("No tab with id: " + id); return tab; };
+
+  globalThis.chrome = {
+    storage: { local: area(), session: area(), onChanged: { addListener() {} } },
+    runtime: { id: "test", onMessage: event(listeners.message), openOptionsPage() {} },
+    action: { setBadgeText: async ({ text }) => { log.badge = text; } },
+    permissions: { request: async ({ origins }) => { log.asked.push(origins); return allow; } },
+    windows: { update: async () => {} },
+    tabs: {
+      onUpdated: event(listeners.updated), onRemoved: event(listeners.removed), onCreated: event(listeners.created),
+      getCurrent: async () => ({ id: 999 }),
+      get: async (id) => ({ id, status: tabOf(id).status, windowId: 1 }),
+      reload: async (id) => { tabOf(id).frame.contentWindow.location.reload(); },
+      update: async (id) => { tabOf(id); log.activated.push(id); return { id, windowId: 1 }; },
+      remove: async (id) => { const tab = tabOf(id); log.closed.push(tab.url); tab.frame.remove(); tabs.delete(id); listeners.removed.forEach((tell) => tell(id)); },
+      create: async ({ url }) => {
+        const id = ++log.created;
+        const frame = document.createElement("iframe");
+        const tab = { id, frame, status: "loading", url, blocked: /blocked/.test(url) };
+        tabs.set(id, tab);
+        frame.onload = () => { tab.status = "complete"; listeners.updated.forEach((tell) => tell(id, { status: "complete" })); };
+        frame.src = SITE[url];
+        document.getElementById("tabs").append(frame);
+        return { id };
+      },
+    },
+    scripting: {
+      executeScript: async ({ target, files, func, args }) => {
+        const tab = tabOf(target.tabId);
+        if (tab.blocked && !log.asked.some((origins) => origins.includes("https://*/*"))) throw new Error("Cannot access contents of the page.");
+        const all = [];
+        const visit = (page, frameId) => {
+          page.__doc = page.__doc || `doc-${++log.documents}`;
+          all.push({ page, frameId, documentId: page.__doc });
+          for (let i = 0; i < page.frames.length; i++) {
+            const inner = page.frames[i];
+            if (inner.document.readyState === "complete" && inner.location.href !== "about:blank") visit(inner, all.length);
+          }
+        };
+        visit(tab.frame.contentWindow, 0);
+        const chosen = all.filter((one) => (target.documentIds ? target.documentIds.includes(one.documentId) : target.allFrames || one.frameId === 0));
+        const results = [];
+        for (const { page, frameId, documentId } of chosen) {
+          page.chrome = { runtime: { sendMessage: async (message) =>
+            new Promise((reply) => {
+              const later = listeners.message.map((tell) => tell(copy(message), { id: "test", frameId, documentId, origin: new URL(tab.url).origin, tab: { id: tab.id } }, reply));
+              if (!later.includes(true)) reply();
+            }) } };
+          if (files) {
+            for (const file of files) page.eval(loosen(await (await fetch("../" + file)).text()));
+            if (/queue-site/.test(page.location.pathname)) page.JAH.adapters.workday.matches = () => true;
+          } else results.push({ frameId, documentId, result: copy(await page.eval(`(${func})`)(...copy(args || []))) });
+        }
+        return results;
+      },
+    },
+  };
+  const SITE = {};
+</script>
+<script src="../lib/fieldMap.js"></script><script src="../lib/questions.js"></script><script src="../lib/choices.js"></script>
+<script src="../content/dom.js"></script>
+<script src="../content/adapters/workday.js"></script>
+<script src="../content/engine.js"></script>
+<script src="../content/account.js"></script>
+<script src="../lib/storage.js"></script>
+<script src="../lib/backup.js"></script>
+<script src="../lib/queueLinks.js"></script>
+<script>
+(async () => {
+  const { storage, backup, queueLinks, account } = JAH;
+  const lines = [];
+  const check = (name, ok, extra) => { lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]")); document.getElementById("out").textContent = lines.join("\n"); };
+  const same = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want), { got, want });
+  const until = async (test, limit = 20000) => { const end = Date.now() + limit; while (Date.now() < end) { const value = test(); if (value) return value; await new Promise((go) => setTimeout(go, 50)); } return null; };
+  const wait = (ms) => new Promise((go) => setTimeout(go, ms));
+
+  try {
+    // ---------- links ----------
+    const WD = "https://acme.wd1.myworkdayjobs.com/en-US/Jobs/job/Austin/Analyst_R1";
+    const read = (text) => queueLinks.read(text);
+    const urls = (text) => read(text).links.map((link) => link.url);
+    same("link: job page goes to Apply Manually", urls(WD + "?source=LinkedIn"), [WD + "/apply/applyManually"]);
+    same("link: any apply step is the same job", read([WD, WD + "/apply", WD + "/apply/autofillWithResume?x=1", WD + "/"].join("\n")).links.length, 1);
+    same("link: details address", urls("https://acme.wd1.myworkdayjobs.com/Jobs/details/Analyst_R1"), ["https://acme.wd1.myworkdayjobs.com/Jobs/details/Analyst_R1/apply/applyManually"]);
+    same("link: Workday search page is refused", urls("https://acme.wd1.myworkdayjobs.com/Jobs"), []);
+    same("link: Greenhouse keeps its query", urls("https://job-boards.greenhouse.io/acme/jobs/123?gh_src=a"), ["https://job-boards.greenhouse.io/acme/jobs/123?gh_src=a"]);
+    const uuid = "0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f";
+    same("link: Lever and Ashby", urls(`https://jobs.lever.co/acme/${uuid}, https://jobs.ashbyhq.com/acme/${uuid}`), [`https://jobs.lever.co/acme/${uuid}/apply`, `https://jobs.ashbyhq.com/acme/${uuid}/application`]);
+    same("link: job boards, http and odd addresses are refused", urls("javascript:alert(1) http://acme.wd1.myworkdayjobs.com/a/job/b/c https://www.linkedin.com/jobs/view/1 https://app.joinhandshake.com/jobs/1 https://localhost/x https://10.0.0.1/x https://me:pw@acme.com/x"), []);
+    same("link: hiring platforms and employer pages", read("https://careers-acme.icims.com/jobs/1/x/job?a=1 https://myjobs.adp.com/acme/cx/job-details?reqId=5 https://careers.acme.com/job/1#/apply").links, [
+      { url: "https://careers-acme.icims.com/jobs/1/x/job?a=1", site: "iCIMS", access: "https://*.icims.com/*" },
+      { url: "https://myjobs.adp.com/acme/cx/job-details?reqId=5", site: "ADP", access: "https://*.adp.com/*" },
+      { url: "https://careers.acme.com/job/1#/apply", site: "careers.acme.com", access: "https://careers.acme.com/*" }]);
+    same("known platforms, not look-alikes", ["acme.wd1.myworkdayjobs.com", "a.icims.com", "icims.com.evil.com", "evilicims.com", "careers.acme.com"].map(queueLinks.known), [true, true, false, false, false]);
+    same("link: at most 20", read(Array.from({ length: 25 }, (_, i) => WD + i).join(" ")).links.length, 20);
+    const manifest = await (await fetch("../manifest.json")).json();
+    const listed = [...manifest.host_permissions, ...manifest.optional_host_permissions];
+    const asks = read([WD, "https://wd5.myworkdaysite.com/recruiting/a/b/job/c/d", "https://job-boards.greenhouse.io/a/jobs/1", `https://jobs.lever.co/a/${uuid}`, `https://jobs.eu.lever.co/a/${uuid}`, `https://jobs.ashbyhq.com/a/${uuid}`].join(" ")).links;
+    check("every site asked for is in the manifest", asks.length === 6 && asks.every((link) => listed.includes(link.access)), asks);
+
+    // ---------- where a password may go ----------
+    const at = (href, top = true) => account.trusted(new URL(href), top);
+    same("password: only real Workday, https, not in a frame", [
+      at("https://acme.wd1.myworkdayjobs.com/x"), at("https://wd5.myworkdaysite.com/x"),
+      at("http://acme.wd1.myworkdayjobs.com/x"), at("https://acme.wd1.myworkdayjobs.com/x", false),
+      at("https://myworkdayjobs.com.evil.com/x"), at("https://evilmyworkdayjobs.com/x"), at("http://localhost/x"),
+    ], [true, true, false, false, false, false, false]);
+
+    const no = (href, top = true, same = false) => account.refusal(new URL(href), top, same) !== "";
+    same("password: never on http, mail or job boards, or in another site's frame", [
+      no("http://careers.acme.com/x"), no("https://accounts.google.com/x"), no("https://www.linkedin.com/x"), no("https://a.icims.com/x", false),
+      no("https://a.icims.com/x", false, true), no("https://careers.acme.com/x"), no("https://notgoogle.com/x"),
+    ], [true, true, true, true, false, false, false]);
+
+    // ---------- storing the login ----------
+    const file = await (await fetch("fake-profile.json")).json();
+    const parsed = backup.parseBackup(JSON.stringify(file));
+    parsed.data.roleProfiles.forEach((role) => { role.resume = null; });
+    await chrome.storage.local.set(parsed.data);
+    await storage.setLoginField("email", " queue@example.com ");
+    await storage.setLoginField("password", "Made-up 1!");
+    await storage.setProfileField("city", "Springfield");
+    same("login is kept through other saves", await storage.getLogin(), { email: "queue@example.com", password: "Made-up 1!" });
+    const saved = JSON.stringify((await backup.buildBackup()).backup);
+    check("login is not in a backup", !saved.includes("Made-up 1!") && !saved.includes("queue@example.com"), "found");
+    check("login is not in the data matched to forms", !JSON.stringify(await storage.getData()).includes("Made-up 1!"));
+
+    // ---------- the queue, end to end ----------
+    const job = (n) => `https://acme${n}.wd1.myworkdayjobs.com/Jobs/job/Austin/Analyst_R${n}`;
+    const site = (n, more) => { SITE[`${job(n)}/apply/applyManually`] = `queue-site.html?name=Analyst ${n}&${more}`; return job(n); };
+    const list = [site(1, "start=account"), site(2, "start=account&slow=1"), site(3, "start=signin"), site(4, "start=info"), site(5, "start=account&terms=Send me text messages, I agree")];
+    const queue = document.getElementById("queue");
+    const load = () => new Promise((go) => {
+      fetch("../queue/queue.html").then((r) => r.text()).then((html) => {
+        queue.onload = () => { if (queue.contentDocument.getElementById("links")) go(); };
+        queue.srcdoc = html.replace("<head>", `<head><base href="${new URL("../queue/queue.html", location.href)}"><script>globalThis.chrome = parent.chrome;<\/script>`);
+      });
+    });
+    await load();
+    const q = (id) => queue.contentDocument.getElementById(id);
+    const rows = () => [...q("list").children].map((li) => ({ state: li.className, text: li.textContent, title: li.querySelector("strong").textContent }));
+    const row = (n) => rows().find((item) => item.title.startsWith(`Analyst ${n}`));
+    await until(() => q("role").options.length);
+    q("jump").checked = false; q("login").checked = false;
+    q("auto").checked = false; // first everything with the switch off
+    q("at-once").value = "4";
+    q("links").value = list.join("\n") + "\nhttps://www.linkedin.com/jobs/view/1";
+
+    allow = false;
+    q("start").click();
+    await until(() => log.asked.length === 1); await wait(100);
+    same("nothing opens when Chrome access is refused", [log.created, rows().length], [0, 0]);
+    allow = true;
+    q("start").click();
+    await until(() => log.created >= 1); await wait(50);
+    same("four open at once, the fifth waits", [log.created, rows().filter((item) => item.state === "waiting").length], [4, 1]);
+    same("Chrome is asked for Workday only", log.asked[1], ["https://*.myworkdayjobs.com/*"]);
+    check("an unsupported link is named", q("skipped").textContent.includes("linkedin.com"), q("skipped").textContent);
+    await until(() => rows().length === 5 && rows().every((item) => item.state === "you"));
+    same("all five reach a point that needs you", rows().map((item) => item.state), ["you", "you", "you", "you", "you"]);
+    same("the badge counts them", log.badge, "5");
+
+    const page = (n) => tabs.get(n).frame.contentWindow;
+    const value = (n, id) => page(n).document.getElementById(id)?.value;
+    for (const n of [1, 2]) same(`account ${n} filled`, ["email", "password", "verifyPassword"].map((id) => value(n, id)), ["queue@example.com", "Made-up 1!", "Made-up 1!"]);
+    same("sign-in filled", ["email", "password"].map((id) => value(3, id)), ["queue@example.com", "Made-up 1!"]);
+    check("robot trap left empty", [1, 2, 3].every((n) => page(n).document.querySelector('[data-automation-id="beecatcher"]').value === ""));
+    check("terms left for you when the setting is off", !page(1).document.getElementById("terms").checked && row(1).text.includes("tick it yourself"), row(1).text);
+    check("the password is never shown in the list", !q("list").textContent.includes("Made-up 1!"));
+    same("application that starts signed in", [value(4, "name--legalName--firstName"), value(4, "name--legalName--lastName"), value(4, "madeUp--color")], ["Alexandra", "Sample", ""]);
+    check("says what is left", /Filled 2\. 1 needs your attention/.test(row(4).text), row(4).text);
+
+    // Two people-steps at the same time: both tabs move on and fill together.
+    page(1).__advance(); page(3).__advance();
+    await until(() => [1, 3].every((n) => value(n, "name--legalName--lastName") === "Sample"));
+    same("next step fills by itself in two tabs at once", [value(1, "name--legalName--firstName"), value(3, "name--legalName--firstName")], ["Alexandra", "Alexandra"]);
+    await until(() => row(1).state === "you" && row(3).state === "you");
+
+    // A box you clear is not filled again by page changes on the same step.
+    page(1).document.getElementById("name--legalName--lastName").value = "";
+    page(1).document.body.append("changed"); await wait(1500);
+    same("a cleared box stays cleared", value(1, "name--legalName--lastName"), "");
+
+    page(1).__advance();
+    await until(() => value(1, "address--city") === "Springfield");
+    await until(() => row(1).state === "you");
+    page(1).__advance();
+    await until(() => row(1).state === "ready");
+    same("last step is marked ready", row(1)?.state, "ready");
+    same("nothing was ever pressed", [1, 2, 3, 4, 5].flatMap((n) => page(n).__pressed), []);
+
+    // Closing the queue page and opening it again keeps the list and does not refill.
+    page(4).document.getElementById("name--legalName--firstName").value = "";
+    listeners.message.length = listeners.updated.length = listeners.removed.length = 0;
+    await load();
+    await until(() => rows().length === 5); await wait(2500);
+    same("reopened: same states", [row(1).state, row(4).state], ["ready", "you"]);
+    same("reopened: nothing filled twice", value(4, "name--legalName--firstName"), "");
+    q("jump").checked = false; q("login").checked = false;
+    q("auto").checked = false;
+
+    // A reload of the page is a new page: it is filled again.
+    tabs.get(4).frame.contentWindow.location.reload();
+    await wait(300);
+    await until(() => value(4, "name--legalName--firstName") === "Alexandra");
+    same("a reloaded page is filled", value(4, "name--legalName--firstName"), "Alexandra");
+    await until(() => row(4).state === "you");
+
+    // A closed tab.
+    tabs.get(2).frame.remove(); tabs.delete(2); listeners.removed.forEach((tell) => tell(2));
+    await until(() => row(2).state === "closed");
+    same("closed tab is marked", row(2)?.state, "closed");
+
+    // Terms box, with the setting on.
+    await storage.setTickConsent(true);
+    q("links").value = site(6, "start=account") + "\n" + site(7, "start=account&terms=Send me text messages, I agree") + "\n" + list[0];
+    q("start").click();
+    await until(() => row(6)?.state === "you" && row(7)?.state === "you");
+    const tabNamed = (n) => [...tabs.values()].find((tab) => tab.url.startsWith(job(n) + "/")).frame.contentDocument;
+    same("terms ticked when allowed, marketing never", [tabNamed(6).getElementById("terms").checked, tabNamed(7).getElementById("terms").checked], [true, false]);
+    same("a link already in the list is not opened twice", rows().filter((item) => item.title.startsWith("Analyst 1")).length, 1);
+
+    // ---------- sites that are not Workday ----------
+    const PW = "Made-up 1!";
+    const ME = "queue@example.com";
+    const other = (host, view) => { const url = `https://${host}/job/${view.replace(/\W/g, "-")}`; SITE[url] = `any-site.html?view=${view}`; return url; };
+    const added = [job(1), job(2), job(3), job(4), job(5), job(6), job(7)]; // the list keeps this order
+    const go = (...urls) => { added.push(...urls); q("links").value = urls.join("\n"); q("start").click(); };
+    const at2 = (url) => { const li = q("list").children[added.indexOf(url)]; const button = (name) => [...li.querySelectorAll("button")].find((node) => node.textContent === name); return li && { state: li.className, text: li.textContent, button }; };
+    const settled = (urls) => until(() => urls.every((url) => ["you", "ready"].includes(at2(url)?.state)), 30000);
+    const pageAt = (url) => [...tabs.values()].find((tab) => tab.url === url).frame.contentWindow;
+    const boxes = (page, ...ids) => ids.map((name) => page.document.getElementById(name)?.value);
+    q("at-once").value = "6";
+
+    const A = { create: other("a.icims.com", "create"), signin: other("a.taleo.net", "signin"), email: other("a.adp.com", "email"), longer: other("b.taleo.net", "taleo"), form: other("careers.acme.com", "form"), framed: other("b.icims.com", "form&frame=1") };
+    go(...Object.values(A)); await settled(Object.values(A));
+    same("other: create account", boxes(pageAt(A.create), "first", "last", "mail", "mail2", "pw", "pw2"), ["Alexandra", "Sample", ME, ME, PW, PW]);
+    same("other: privacy ticked when allowed, marketing never", ["terms", "promo"].map((name) => pageAt(A.create).document.getElementById(name).checked), [true, false]);
+    same("other: robot trap left empty", pageAt(A.create).document.querySelector('[name="website"]').value, "");
+    same("other: sign in, email as username", boxes(pageAt(A.signin), "user", "pw"), [ME, PW]);
+    same("other: email-first page", boxes(pageAt(A.email), "mail"), [ME]);
+    same("other: account boxes inside a longer form", boxes(pageAt(A.longer), "mail", "pw", "pw2", "first", "city"), [ME, PW, PW, "Alexandra", "Springfield"]);
+    same("other: application form", boxes(pageAt(A.form), "first", "last", "color"), ["Alexandra", "Sample", ""]);
+    same("other: site search is left alone", [...pageAt(A.form).document.querySelectorAll("header input")].map((node) => node.value), ["", ""]);
+    same("other: a form in a frame that loads late", pageAt(A.framed).frames[0]?.document.getElementById("first")?.value, "Alexandra");
+
+    // Steps on one page: one extra question is not a new step; new boxes are.
+    pageAt(A.form).document.getElementById("last").value = "";
+    pageAt(A.form).document.getElementById("extra").innerHTML = '<label for="why">Why us?</label><input id="why">';
+    await wait(3500);
+    same("other: a cleared box stays cleared", boxes(pageAt(A.form), "last"), [""]);
+    pageAt(A.form).__show("second"); pageAt(A.email).__show("signin");
+    await until(() => boxes(pageAt(A.form), "city")[0] && boxes(pageAt(A.email), "pw")[0]);
+    same("other: the next step fills by itself", boxes(pageAt(A.form), "city"), ["Springfield"]);
+    same("other: password page after the email page", boxes(pageAt(A.email), "pw"), [PW]);
+    await settled([A.form]);
+    pageAt(A.form).__show("review");
+    await until(() => at2(A.form).state === "ready");
+    same("other: last page is marked ready", at2(A.form).state, "ready");
+
+    // Reduced copies of real pages.
+    const R = { sf: other("career4.successfactors.com", "sf"), sflogin: other("career5.successfactors.com", "sflogin"), taleologin: other("phh.tbe.taleo.net", "taleologin"), adp: other("myjobs.adp.com", "adp") };
+    go(...Object.values(R)); await settled(Object.values(R));
+    same("SuccessFactors: create account", boxes(pageAt(R.sf), "fbclc_userName", "fbclc_emailConf", "fbclc_pwd", "fbclc_pwdConf", "fbclc_fName", "fbclc_lName"), [ME, ME, PW, PW, "Alexandra", "Sample"]);
+    check("SuccessFactors: phone filled, sign-ups not ticked", boxes(pageAt(R.sf), "fbclc_phoneNumber")[0] && !pageAt(R.sf).document.querySelector("input:checked"), boxes(pageAt(R.sf), "fbclc_phoneNumber"));
+    same("SuccessFactors: country, from the rest of the form", boxes(pageAt(R.sf), "fbclc_country"), ["United States"]);
+    same("SuccessFactors: sign in", boxes(pageAt(R.sflogin), "username", "password"), [ME, PW]);
+    same("Taleo: sign in", boxes(pageAt(R.taleologin), "email", "cwsPassword"), [ME, PW]);
+    const inside = (url, name) => pageAt(url).document.getElementById(name)?.shadowRoot.querySelector("input").value;
+    same("ADP: email inside a web component", inside(R.adp, "userEmail"), ME);
+    pageAt(R.adp).__show("adppassword");
+    await until(() => inside(R.adp, "userPassword"));
+    same("ADP: password page next", inside(R.adp, "userPassword"), PW);
+
+    const B = { unknown: other("jobs.acme.com", "create"), job: other("careers.acme.com", "job"), both: other("c.icims.com", "both"), change: other("d.icims.com", "change"), pin: other("e.icims.com", "pin"), news: other("f.icims.com", "news") };
+    go(...Object.values(B)); await settled([B.unknown, B.job, B.both, B.change]); await wait(1500);
+    same("other: an unknown site gets no login until you say so", [boxes(pageAt(B.unknown), "pw", "mail"), Boolean(at2(B.unknown).button("Fill my login"))], [["", ""], true]);
+    at2(B.unknown).button("Fill my login")?.click();
+    await until(() => boxes(pageAt(B.unknown), "pw2")[0]);
+    same("other: then it is filled", boxes(pageAt(B.unknown), "mail", "pw", "pw2"), [ME, PW, PW]);
+    check("other: job page asks you to press Apply", /press Apply/.test(at2(B.job).text), at2(B.job).text);
+    same("other: two forms, change password, code: left alone", [...boxes(pageAt(B.both), "pwA", "pwB", "pwC"), ...boxes(pageAt(B.change), "old", "pw"), ...boxes(pageAt(B.pin), "pin")], ["", "", "", "", "", ""]);
+    same("other: newsletter box is left alone", boxes(pageAt(B.news), "mail"), [""]);
+
+    // Apply opens the form in a new tab.
+    const child = other("careers.acme.com", "form&child=1");
+    const opener = [...tabs.values()].find((tab) => tab.url === B.job).id;
+    const { id: childId } = await chrome.tabs.create({ url: child });
+    listeners.created.forEach((tell) => tell({ id: childId, openerTabId: opener }));
+    await until(() => boxes(pageAt(child), "first")[0]);
+    same("other: follows Apply into a new tab", boxes(pageAt(child), "first"), ["Alexandra"]);
+
+    const blocked = other("blocked.acme.com", "form");
+    go(blocked); await settled([blocked]);
+    check("other: a site without access offers Allow access", at2(blocked)?.button("Allow access"), at2(blocked)?.text);
+    at2(blocked).button("Allow access")?.click();
+    await until(() => boxes(pageAt(blocked), "first")[0]);
+    same("other: filled after access", boxes(pageAt(blocked), "first"), ["Alexandra"]);
+    same("other: nothing was ever pressed", [...tabs.values()].flatMap((tab) => tab.frame.contentWindow.__pressed), []);
+    check("other: the password is never shown in the list", !q("list").textContent.includes(PW));
+
+    // ---------- Apply and Next pressed for you ----------
+    await settled([blocked]);
+    await storage.setProfileField("phone", "(312) 555-0100");
+    q("auto").checked = true;
+    const pressedIn = (url) => pageAt(url).__pressed;
+    const G = { steps: other("g1.icims.com", "job&go=1"), single: other("g2.icims.com", "single&go=1"), agree: other("g3.icims.com", "agree&go=1") };
+    go(...Object.values(G)); await settled(Object.values(G));
+    same("auto: Apply, a refused phone number put right, Next, Next, ready", [at2(G.steps).state, pressedIn(G.steps)], ["ready", ["Apply now", "Next", "Next", "Continue"]]);
+    same("auto: a sentence that agrees to something is left for you", [at2(G.agree).state, pressedIn(G.agree), /agrees to something/.test(at2(G.agree).text)], ["you", [], true]);
+    same("auto: a required question stops it", [at2(G.single).state, pressedIn(G.single)], ["you", []]);
+    const color = pageAt(G.single).document.getElementById("color");
+    color.value = "Blue"; await until(() => at2(G.single).state === "ready");
+    same("one page: ready to submit once you fill the last box", at2(G.single).state, "ready");
+    color.value = ""; await until(() => at2(G.single).state === "you");
+    same("one page: and not when you empty it", at2(G.single).state, "you");
+
+    // A question answered in the list, while other links are added.
+    const W = site(20, "start=info&go=1");
+    added.push(W); q("links").value = W; q("start").click();
+    await settled([W]);
+    const tab20 = tabNamed(20).defaultView;
+    same("auto: Workday step with an open question is not moved on", [tab20.__view(), tab20.__pressed], ["info", []]);
+    const ask = () => at2(W) && q("list").children[added.indexOf(W)].querySelector("form.questions");
+    check("the question is shown in the list", ask()?.textContent.includes("Favorite color of our logo"), at2(W).text);
+    const typed = ask()?.querySelector("input");
+    typed.value = "Bl";
+    const before = JSON.stringify([...q("list").children].map((li) => li.textContent));
+    const X = other("g4.icims.com", "form&go=1");
+    go(X); await settled([X]);
+    check("adding a link keeps the other rows and what you are typing", ask()?.querySelector("input") === typed && typed.value === "Bl" && typed.isConnected &&
+      JSON.stringify([...q("list").children].slice(0, -1).map((li) => li.textContent)) === before);
+    same("the added link is filled", boxes(pageAt(X), "first"), ["Alexandra"]);
+    typed.value = "Blue";
+    ask().requestSubmit();
+    await until(() => at2(W).state === "ready");
+    same("the answer goes in and the steps move on to the last page", [tab20.__view(), tab20.__pressed], ["review", ["Save and Continue", "Save and Continue"]]);
+    check("the answer is saved for next time", (await storage.getData()).roleProfiles.some((role) => role.answers.some((item) => /Favorite color/.test(item.question) && item.answer === "Blue")));
+
+    // A reversed question answered in the list: the setting gets the opposite, and so does the page.
+    const turned = site(21, "start=reversed");
+    go(turned); await settled([turned]);
+    const reversed = q("list").children[added.indexOf(turned)].querySelector("form.questions");
+    const wasTravel = (await storage.getData()).profile.travel, wasAge = (await storage.getData()).sensitive.over18;
+    const answers = [...reversed?.querySelectorAll("input, select") || []];
+    answers.forEach((box) => { box.value = "No"; });
+    reversed?.requestSubmit();
+    await until(() => [...tabNamed(21).querySelectorAll("input")].every((box) => box.value));
+    const after = await storage.getData();
+    same("a reversed question is saved the right way round", [answers.length, wasTravel || "", wasAge || "", after.profile.travel, after.sensitive.over18], [2, "", "", "Yes", "Yes"]);
+    same("and filled as you answered it", [...tabNamed(21).querySelectorAll("input")].filter((box) => box.value).map((box) => box.value), ["No", "No"]);
+
+    // Submitted, and submitted and closed.
+    tab20.__show("sent"); pageAt(G.steps).__show("sent");
+    await until(() => [W, G.steps].every((url) => at2(url).state === "submitted"));
+    same("Submitted is shown", [W, G.steps].map((url) => at2(url).state), ["submitted", "submitted"]);
+    const close = (url) => { const tab = [...tabs.values()].find((one) => one.url.startsWith(url)); tab.frame.remove(); tabs.delete(tab.id); listeners.removed.forEach((tell) => tell(tab.id)); };
+    close(W); await until(() => at2(W).state === "done");
+    check("Submitted and closed is shown", at2(W).state === "done" && at2(W).text.includes("Submitted and closed"), at2(W).text);
+    const count = log.created;
+    q("links").value = W; q("start").click(); await wait(500);
+    same("a submitted job is not opened again", log.created, count);
+    const Y = other("g5.icims.com", "job&go=1"); SITE[Y] = "queue-site.html?start=none";
+    go(Y); await until(() => at2(Y)?.state === "submitted");
+    check("already applied is said", /already applied/.test(at2(Y)?.text), at2(Y)?.text);
+    check("auto: never Submit, Create Account or Sign In", ![...tabs.values()].flatMap((tab) => tab.frame.contentWindow.__pressed || []).concat(tab20.__pressed || []).some((text) => /submit|create|sign|log|register/i.test(text)));
+    q("auto").checked = false;
+
+    // ---------- Create Account and Sign In pressed for you ----------
+    q("auto").checked = true; q("login").checked = true;
+    await chrome.storage.local.set({ preferences: { tickConsent: true } });
+    const E = { made: site(40, "start=account&go=1"), has: site(41, "start=account&go=1&exists=1"), wrong: other("n1.icims.com", "wrong&go=1"), robot: other("n2.icims.com", "robot&go=1"), menu: other("n3.icims.com", "menu&go=1"), last: other("n4.icims.com", "second&go=1&last=1"), loose: other("n5.icims.com", "loose&go=1"), before: other("n6.icims.com", "before&go=1"), unknown: other("jobs.acme2.com", "create&go=1") };
+    go(...Object.values(E)); await settled(Object.values(E)); await wait(500);
+    const pressedAt = (n) => tabNamed(n).defaultView.__pressed;
+    same("login: account made, signed in, and on to the last page", [at2(E.made).state, pressedAt(40)], ["ready", ["Create Account", "SUBMIT", "Sign In", "SUBMIT", "Save and Continue", "Save and Continue"]]);
+    same("login: an account that exists goes to Sign In", [at2(E.has).state, pressedAt(41)], ["ready", ["Create Account", "SUBMIT", "Sign In", "Sign In", "SUBMIT", "Save and Continue", "Save and Continue"]]);
+    same("login: no account yet goes to Create Account, one try only", [at2(E.wrong).state, pressedIn(E.wrong)], ["ready", ["Log in", "SUBMIT", "Register", "SUBMIT", "Continue"]]);
+    same("login: a robot check is left for you", [at2(E.robot).state, pressedIn(E.robot), /robot check/.test(at2(E.robot).text)], ["you", [], true]);
+    same("login: an unknown site still waits for you", [pressedIn(E.unknown), Boolean(at2(E.unknown).button("Fill my login"))], [[], true]);
+    same("apply: a button in the job's header, then Apply Manually in its menu", [at2(E.menu).state, pressedIn(E.menu)], ["ready", ["Apply Now", "Apply Manually", "Continue"]]);
+    same("apply: never pressed after the form was filled", [at2(E.last).state, pressedIn(E.last)], ["you", ["Continue"]]);
+    same("apply: never pressed beside an application's boxes", pressedIn(E.loose), []);
+    same("apply: \"If you have already applied\" is not a confirmation", [at2(E.before).state, pressedIn(E.before)], ["ready", ["Apply now", "Continue"]]);
+    await chrome.storage.local.set({ preferences: { tickConsent: false } });
+    check("login: which sites have an account is kept, without the login", !JSON.stringify(await chrome.storage.local.get("accountHosts")).includes("@"));
+    q("auto").checked = false; q("login").checked = false;
+
+    // No password saved.
+    await storage.setLoginField("password", "");
+    added.push(job(8)); q("links").value = site(8, "start=account");
+    q("start").click();
+    await until(() => row(8)?.state === "you" || rows().some((item) => item.text.includes("Add your password")));
+    check("no saved password: told, boxes left empty", rows().some((item) => item.text.includes("Add your password")) && tabNamed(8).getElementById("password").value === "", rows());
+
+    // ---------- stuck steps: asked here, skipped, or set aside ----------
+    q("auto").checked = true;
+    const button = (url, name) => at2(url).button(name);
+    const formOf = (url) => q("list").children[added.indexOf(url)].querySelector("form.questions");
+    const K = { list: other("k1.icims.com", "lists&go=1"), skip: other("k2.icims.com", "skippable&go=1"), no: other("k3.icims.com", "noskip&go=1"), pay: other("k4.icims.com", "pay&go=1"), twin: other("k5.icims.com", "noskip&go=1&b=1"), said: other("k6.icims.com", "unmarked&go=1") };
+    go(...Object.values(K)); await settled(Object.values(K));
+    const picker = formOf(K.list)?.querySelector("select");
+    same("stuck: a closed list is asked with its own options", [...(picker?.options || [])].map((option) => option.text), ["Choose", "Team Red", "Team Blue"]);
+    check("stuck: a long question is shortened, with the full one below", formOf(K.list)?.querySelector("label").firstChild.textContent === "Which internal team would you like to join first?" && /Our teams are described/.test(formOf(K.list).querySelector("details").textContent), formOf(K.list)?.textContent);
+    if (picker) { picker.value = "Team Blue"; formOf(K.list).requestSubmit(); }
+    await until(() => at2(K.list).state === "ready");
+    same("stuck: your pick goes in and the application moves on", [at2(K.list).state, pageAt(K.list).__team], ["ready", "Team Blue"]);
+    button(K.skip, "Skip this step for now")?.click();
+    await until(() => at2(K.skip).state === "ready");
+    check("stuck: a step the site lets go is skipped and listed for later", at2(K.skip).state === "ready" && /Come back to: Favorite planet/.test(at2(K.skip).text), at2(K.skip).text);
+    button(K.no, "Skip this step for now")?.click();
+    await until(() => /cannot be skipped/.test(at2(K.no).text));
+    check("stuck: one it does not let go is said, and still asked", /cannot be skipped/.test(at2(K.no).text) && formOf(K.no) && !button(K.no, "Skip this step for now"), at2(K.no).text);
+    check("stuck: salary is never asked here, only pointed to in the tab", !formOf(K.pay) && /Only in the tab: Desired salary/.test(at2(K.pay).text), at2(K.pay).text);
+    check("stuck: a box the page complains about is asked, though it was not marked as required", /Favorite river/.test(formOf(K.said)?.textContent), at2(K.said).text);
+    button(K.pay, "Come back later")?.click(); await wait(100);
+    check("stuck: set aside", /set aside/.test(at2(K.pay).text) && /1 set aside/.test(q("summary").textContent), q("summary").textContent);
+    formOf(K.no).querySelector("input").value = "Moon"; formOf(K.no).requestSubmit();
+    await until(() => [K.no, K.twin].every((url) => at2(url).state === "ready"));
+    same("stuck: one answer moves every application that waits for it", [K.no, K.twin].map((url) => at2(url).state), ["ready", "ready"]);
+    q("auto").checked = false;
+
+    // ---------- your Google Sheet ----------
+    for (const [key, text] of [["titles", "Analyst"], ["skills", "Excel\nSQL"]]) await storage.setReviewField(key, text);
+    check("without a sheet nothing is said about one", !/Google Sheet/.test(q("list").textContent), q("list").textContent);
+    await chrome.storage.local.set({ sheet: { connected: true, url: "https://script.google.com/macros/s/x/exec", key: "k", name: "Made-up", source: "Company site", choices: {}, resumes: {} } });
+    listeners.message.length = listeners.updated.length = listeners.removed.length = listeners.created.length = 0;
+    await load();
+    const rowsSent = []; let online = true;
+    queue.contentWindow.fetch = async (url, { body }) => { if (!online) throw new TypeError("offline"); rowsSent.push(JSON.parse(body).row); return { json: async () => ({ ok: true, result: "added", row: 40 + rowsSent.length, left: [] }) }; };
+    await until(() => /Made-up/.test(q("sheet-info").textContent)); await wait(1000);
+    q("auto").checked = false; q("jump").checked = false; q("login").checked = false;
+    const S = { workday: site(30, "start=info"), plain: other("s1.icims.com", "form&named=1"), dropped: other("s2.icims.com", "form"), closed: other("s3.icims.com", "form"), old: other("s4.icims.com", "form") };
+    SITE[S.old] = "queue-site.html?start=none"; SITE[job(30)] = "fixtures/listings/workday-ntrs.html";
+    go(...Object.values(S)); await settled([S.workday, S.plain, S.dropped, S.closed]);
+    at2(S.dropped).button("Remove").click(); added.splice(added.indexOf(S.dropped), 1); await wait(200);
+    close(S.closed); await until(() => at2(S.closed).state === "closed");
+    same("sheet: nothing is added before you submit", rowsSent.length, 0);
+    tabNamed(30).defaultView.__show("sent"); pageAt(S.plain).__show("sent");
+    await until(() => rowsSent.length >= 2, 30000); await wait(1500);
+    const wd = rowsSent.find((one) => one.link === job(30));
+    same("sheet: only the two submitted ones are added", rowsSent.map((one) => one.link).sort(), [job(30), S.plain].sort());
+    same("sheet: role from the application, date today", [wd?.role, /^\d{4}-\d\d-\d\d$/.test(wd?.date)], ["Analyst 30", true]);
+    check("sheet: company and fit come from the listing, whose tab is closed again", /northern trust/i.test(wd?.company) && wd?.fit && log.closed.includes(job(30)), [wd, log.closed]);
+    check("sheet: the list says so", /Added to your Google Sheet, row 4\d/.test(at2(S.workday).text), at2(S.workday).text);
+    tabNamed(30).body.append("changed"); await wait(3000);
+    same("sheet: added once", rowsSent.length, 2);
+    online = false;
+    const L = other("s5.icims.com", "form&named=1"); go(L); await settled([L]); pageAt(L).__show("sent");
+    await until(() => at2(L).button("Try the sheet again"));
+    check("sheet: offline is said, with a way to try again", /could not be reached/.test(at2(L).text), at2(L).text);
+    online = true; at2(L).button("Try the sheet again").click();
+    await until(() => rowsSent.length === 3 && /row 43/.test(at2(L).text));
+    same("sheet: then it is added", [rowsSent.length, at2(L).state], [3, "submitted"]);
+  } catch (error) {
+    check("the checks ran to the end", false, error.stack);
+  }
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+  lines.unshift(`${lines.length - failed} passed, ${failed} failed`, "");
+  document.getElementById("out").textContent = lines.join("\n");
+  document.title = lines[0];
+})();
+</script>
+</body>
+</html>

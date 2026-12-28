@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Question checks</title>
+<style>body { font: 14px sans-serif; max-width: 1000px; margin: 20px auto; } pre { white-space: pre-wrap; }</style></head>
+<body>
+<h1>Question checks</h1>
+<!-- Self-running: serve the PROJECT folder and open this page. All data is made up.
+     Every wording is answered twice: by a person (A) and by their opposite (B). "-" means left for you. -->
+<pre id="out">Running...</pre>
+<div id="stage"></div>
+<script>
+  globalThis.chrome = globalThis.chrome || {};
+  chrome.storage = chrome.storage || { local: { get: async () => ({}), set: async () => {} }, session: {} };
+</script>
+<script src="../lib/fieldMap.js"></script>
+<script src="../lib/questions.js"></script><script src="../lib/choices.js"></script>
+<script src="../content/dom.js"></script>
+<script src="../content/controls.js"></script>
+<script src="../content/adapters/generic.js"></script>
+<script src="../content/engine.js"></script>
+<script>
+(async () => {
+  const { engine } = JAH;
+  const stage = document.getElementById("stage");
+  const lines = [];
+  const check = (name, ok, extra) => lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]"));
+  const YES = { nonCompete: "Yes", relatives: "Yes", relocate: "Yes", onsite: "Yes", travel: "Yes", aiOptOut: "Yes", futureContact: "Yes", previouslyEmployed: "Yes" };
+  const no = (list) => Object.fromEntries(Object.keys(list).map((key) => [key, "No"]));
+  // A: authorized, citizen, no sponsorship, 18+, Yes to every common question. B: the opposite.
+  const A = { profile: { firstName: "Alexandra", country: "United States", ...YES }, education: {}, experience: [], languages: [], preferences: {},
+    sensitive: { workAuthorized: "Yes", workVerification: "Yes", sponsorship: "No", over18: "Yes", armedForces: "No", veteran: "I am not a veteran", hispanic: "No",
+      disability: "No, I do not have a disability", transgender: "No", backgroundCheck: "Yes", drugScreen: "Yes", workStatus: "U.S. Citizen" } };
+  const B = { ...A, profile: { ...A.profile, ...no(YES) },
+    sensitive: { workAuthorized: "No", workVerification: "No", sponsorship: "Yes", over18: "No", armedForces: "Yes", veteran: "I am a protected veteran", hispanic: "Yes",
+      disability: "Yes", transgender: "Yes", backgroundCheck: "No", drugScreen: "No", workStatus: "H-1B" } };
+
+  async function ask(question, data, options = ["Yes", "No"], answers = []) {
+    stage.replaceChildren();
+    const label = Object.assign(document.createElement("label"), { htmlFor: "q", textContent: question });
+    const box = Object.assign(document.createElement("select"), { id: "q" });
+    box.append(new Option("Select One", ""), ...options.map((text) => new Option(text, text)));
+    stage.append(label, box);
+    const scan = engine.scan();
+    const plan = engine.plan(scan.fields, data, { answers, resume: null });
+    for (const fill of plan.fills) {
+      const field = JAH.adapters.generic.findFields(document)[fill.index];
+      JAH.questions.now.says = fill.says || null;
+      const found = await JAH.controls.findOption(field, fill.options);
+      JAH.questions.now.says = null;
+      if (found) box.value = found;
+    }
+    return box.selectedIndex > 0 ? box.value : "-";
+  }
+
+  // [wording, A's answer, B's answer]
+  const Y = "Yes", N = "No", X = "-";
+  const CASES = { "work authorization": [
+    ["Are you verified to work in the US?", Y, N], ["Are you NOT verified to work in the US?", N, Y],
+    ["Are you legally authorized to work in the United States?", Y, N], ["Are you not legally authorized to work in the United States?", N, Y],
+    ["Are you authorized to work in the U.S.?", Y, N], ["Are you unauthorized to work in the U.S.?", N, Y],
+    ["Are you eligible to work in the United States?", Y, N], ["Are you ineligible to work in the United States?", N, Y],
+    ["Do you have the legal right to work in the US?", Y, N], ["Do you lack the legal right to work in the US?", N, Y],
+    ["Can you legally work in the United States?", Y, N], ["Are you unable to legally work in the United States?", N, Y],
+    ["I am authorized to work in the United States.", Y, N], ["I am not authorized to work in the United States.", N, Y],
+    ["Please indicate whether you are authorized to work in the United States", Y, N], ["Please confirm whether or not you are legally authorized to work in the U.S.", Y, N],
+    ["Are you legally authorized to work in the country or jurisdiction where the position to which you are applying is located?", Y, N],
+    ["Is there any reason you cannot legally work in the United States?", N, Y], ["Is there anything that would prevent you from legally working in the United States?", N, Y],
+    ["If hired, are you legally authorized to work in the United States?", Y, N], ["We are an equal opportunity employer. Are you authorized to work in the US?", Y, N],
+    ["Are you authorized to work in the United States without sponsorship?", Y, N], ["Are you legally authorized to work in the US without requiring visa sponsorship now or in the future?", Y, N],
+    ["Are you authorized to work in the U.S. and will not require sponsorship?", Y, N], ["Can you work in the US without sponsorship?", Y, N],
+    ["Are you currently eligible to work in the country where this position is located for any employer?", Y, N],
+    ["Are you authorized to work in the US on a full-time basis?", Y, N],
+    ["Are you authorized to work in Canada?", X, X], ["Are you legally entitled to work in the UK?", X, X], ["Are you authorized to work weekends?", X, X],
+    ["Aren't you authorized to work in the US?", X, X], ["Is your work authorization going to expire?", X, X], ["Are you not unable to legally work in the US?", X, X],
+    ["Are you authorized to work in the US? Will you require sponsorship?", X, X], ["Are you authorized to work in the US or will you require sponsorship?", X, X],
+    ["If you are not a citizen, are you authorized to work in the US?", X, X], ["Answer No if you are authorized to work in the US.", X, X],
+    ["Does your spouse have the legal right to work in the US?", X, X], ["What is your work authorization?", X, X],
+    ["Are you authorized to work in the US (not including OPT)?", X, X],
+  ], sponsorship: [
+    ["Will you now or in the future require sponsorship for employment visa status (e.g. H-1B visa status)?", N, Y], ["Will you now, or in the future, not require sponsorship?", Y, N],
+    ["Do you need visa sponsorship?", N, Y], ["Do you not need visa sponsorship?", Y, N], ["I do not require sponsorship", Y, N], ["I will require sponsorship to work in the US", N, Y],
+    ["Will you need sponsorship to be legally authorized to work in the United States?", N, Y], ["Do you require a visa to work in the United States?", N, Y],
+    ["Will you require immigration sponsorship at any point in the future to maintain authorization to work in the United States?", N, X],
+    ["Will the company need to sponsor you for a visa?", N, Y], ["Are you able to work for us without visa sponsorship?", Y, N],
+    ["Do you currently require sponsorship?", N, X], ["Have you ever been sponsored for a visa?", X, X], ["Do you understand that we do not offer sponsorship?", X, X],
+    ["We are unable to sponsor visas. Will you require sponsorship?", N, Y], ["Will you require H-1B transfer sponsorship?", N, X],
+    ["Is visa sponsorship not required for you to work here?", Y, N],
+  ], "age": [
+    ["Are you at least 18 years of age?", Y, N], ["Are you 18 or older?", Y, N], ["Are you over the age of 18?", Y, N], ["Are you under 18?", N, Y], ["Are you under the age of 18?", N, Y],
+    ["Are you younger than 18 years old?", N, Y], ["Are you not at least 18 years old?", N, Y], ["Are you a minor?", N, Y], ["Are you not under 18 years of age?", Y, N], ["I am at least eighteen years old", Y, N],
+    ["Are you at least 16 years old?", Y, X], ["Are you at least 21 years of age?", X, N], ["Are you between 18 and 25?", X, X], ["If you are under 18, can you provide a work permit?", X, X],
+    ["Do you have at least 10 years in accounting?", X, X], ["Have you managed at least 10 people?", X, X], ["Have you managed at least 18 people?", X, X], ["Will you require sponsorship to work in Canada?", X, X], ["Are you over 18 years?", Y, N], ["Do you have at least 18 years of experience?", X, X], ["Do you have at least 10 years of experience?", X, X],
+  ], citizenship: [
+    ["Are you a U.S. citizen?", Y, N], ["Are you not a U.S. citizen?", N, Y], ["Are you a US citizen or permanent resident?", Y, N], ["Are you a non-U.S. citizen?", N, Y],
+    ["Are you a U.S. person?", Y, N], ["Are you a lawful permanent resident of the US?", N, N], ["Are you a dual citizen?", X, X],
+  ], military: [
+    ["Have you served in the U.S. military?", N, Y], ["Have you never served in the military?", Y, N], ["Are you currently serving in the Armed Forces?", N, X],
+    ["Are you a veteran?", N, Y], ["Are you not a veteran?", Y, N], ["Are you a protected veteran?", N, Y], ["Are you a disabled veteran?", N, X],
+    ["Are you a veteran or active member of the United States Armed Forces?", N, Y], ["Are you the spouse of a veteran?", X, X], ["Were you dishonorably discharged from the military?", X, X],
+  ], "self-identification": [
+    ["Do you have a disability?", N, Y], ["Do you not have a disability?", Y, N], ["Are you Hispanic or Latino?", N, Y], ["Are you non-Hispanic?", Y, N], ["Do you identify as transgender?", N, Y],
+    ["Do you need an accommodation for a disability?", X, X], ["Can you perform the essential functions with or without accommodation for a disability?", X, X],
+  ], checks: [
+    ["Are you willing to submit to a background check?", Y, N], ["Are you unwilling to submit to a background check?", N, Y], ["Do you object to undergoing a background check?", N, Y],
+    ["Would you refuse to take a drug test?", N, Y], ["Are you willing to undergo a drug screen?", Y, N], ["Are you willing to submit to a background check and drug test?", Y, N],
+    ["Have you ever failed a drug test?", X, X], ["Have you ever failed a background check?", X, X], ["Have you been convicted of a crime?", X, X],
+    ["Can you provide proof of your identity and eligibility to work in the US?", Y, N], ["Are you unable to provide documents proving your identity and right to work?", N, Y],
+  ], "worked here before": [
+    ["Have you ever worked for Acme?", Y, N], ["Have you never worked for Acme?", N, Y], ["Have you previously been employed by Acme?", Y, N], ["Are you a former employee of Acme?", Y, N],
+    ["Are you currently employed by Acme?", X, N], ["Have you worked for Acme within the last 12 months?", X, N], ["Have you ever worked for a competitor?", X, X], ["Have you previously applied to Acme?", X, X],
+    ["Have you worked at KPMG LLP?", X, X],
+  ], agreements: [
+    ["Are you bound by a non-compete agreement?", Y, N], ["Are you not subject to any non-compete agreement?", N, Y], ["Are you free from any non-compete agreements?", N, Y],
+    ["Do you have any agreements that would restrict you from working here?", Y, N], ["Do you have no non-compete or non-solicitation agreements?", N, Y],
+    ["Have you ever signed a non-compete?", Y, X], ["Are you willing to sign a non-compete agreement?", X, X],
+  ], relatives: [
+    ["Do you have any relatives who work at Acme?", Y, N], ["Do you have no relatives working at Acme?", N, Y], ["Are you related to anyone employed by Acme?", Y, N], ["Are you not related to any Acme employees?", N, Y],
+    ["Do you have friends or family working here?", X, X], ["Do you have a relative who works for a government agency?", X, X],
+  ], relocation: [
+    ["Are you willing to relocate?", Y, N], ["Are you unwilling to relocate?", N, Y], ["Are you not open to relocation?", N, Y], ["Would you be opposed to relocating?", N, Y], ["Would you relocate for this role?", Y, N],
+    ["Is there any reason you would not be able to relocate?", N, Y], ["Do you need relocation assistance?", X, X], ["Are you willing to relocate internationally?", X, N], ["Are you willing to relocate if we pay for it?", X, X],
+  ], "on site and travel": [
+    ["Are you able to work on-site in our Atlanta office?", Y, N], ["Are you unable to work on-site?", N, Y], ["Are you comfortable with a hybrid schedule?", Y, N], ["Can you only work remotely and not in the office?", X, X],
+    ["Is there anything that would prevent you from working in the office?", N, Y],
+    ["Are you willing to travel?", Y, N], ["Are you not willing to travel?", N, Y], ["Are you willing to travel 75% of the time?", X, N], ["Do you object to travel?", N, Y], ["Are you willing to travel overnight?", X, N],
+  ], "AI and contact": [
+    ["Do you want to opt out of the use of artificial intelligence?", Y, N], ["Do you not wish to opt out of AI screening?", N, Y], ["Do you consent to the use of AI in hiring?", X, X],
+    ["May we contact you about future opportunities?", Y, N], ["Would you like to be considered for other positions?", Y, N], ["Do you not want to be considered for other roles?", N, Y],
+    ["Would you like to opt out of being contacted about future jobs?", N, Y], ["May we text you about other jobs?", X, X],
+  ], "fresh wordings": [
+    ["Are there any restrictions on your ability to work in the United States?", N, Y], ["Would you be prohibited from working in the United States for any reason?", N, Y],
+    ["Is your authorization to work in the US limited to a specific employer?", X, X], ["Are you authorized to work in the US for a limited period only?", X, X], ["Have you ever been denied authorization to work in the US?", X, X],
+    ["Have you been authorized to work in the US for more than 5 years?", X, X], ["Are you legally able to work in the US and at least 18?", Y, N], ["Do you have authorization to work in the United States and Canada?", X, X],
+    ["ARE YOU NOT LEGALLY AUTHORIZED TO WORK IN THE US?", N, Y], ["Do you certify that you are authorized to work in the US?", Y, N], ["Do you have a legal right to work in the U.S. that does not depend on sponsorship?", Y, N],
+    ["Are you legally authorized to work in the U.S. on something other than a student visa?", X, X], ["Will you, now or in the future, require employer sponsorship to obtain or maintain work authorization?", N, Y],
+    ["Are you free of any need for visa sponsorship?", Y, N], ["Do you require sponsorship now but not in the future?", X, X], ["Do you now, or will you in the future, need sponsorship for a visa?", N, Y], ["Are you exempt from needing sponsorship?", Y, N],
+    ["Is it correct that you are not 18 years old yet?", N, Y], ["Are you 18 years of age or younger?", X, X], ["Are you over 40 years old?", X, N],
+    ["Were you ever employed at Citi?", Y, N], ["Do you currently work for Acme?", X, N], ["Have you ever been employed by Acme under a different name?", X, X],
+    ["Have you violated a non-compete agreement?", X, X], ["Are you under any contractual obligation that would prevent you from joining us?", Y, N], ["Do you have no contractual restrictions with your current employer?", N, Y],
+    ["Are none of your relatives employed by Acme?", N, Y], ["Are you currently located in the Atlanta area or willing to relocate?", Y, X], ["Are you willing to not travel?", X, X],
+    ["Do you have no objection to a background check?", Y, N], ["Will you be unable to pass a background check?", X, X], ["Would you prefer that we do not keep your resume for future openings?", N, Y],
+    ["Did you serve in the military of a country other than the US?", X, X], ["Do you have a disability that prevents you from working?", N, X], ["Do you have US citizenship?", Y, N], ["Do you hold citizenship other than US?", X, X],
+    ["Are you able to work without relocating?", X, X], ["Can you work without travel?", X, X], ["Have you worked for at least 2 years in finance?", X, X], ["Have you ever worked for Amazon?", Y, N],
+    ["Do you agree to be contacted in future if you are a good fit for another role?", Y, N],
+    ["Are you serving, or have you ever served in the Armed Forces of the United States of America (to include active duty, Reserves, or National Guard)?", N, Y], ["Have you served or are you now serving in the US Armed Forces?", N, Y],
+    ["Are you now, or have you ever been, employed by Acme?", Y, N], ["Do you currently work for, or have you ever worked for, Acme?", Y, N], ["Have you ever worked for, or are you currently working for, Acme?", Y, N],
+    ["Are you a current or former employee of Acme?", Y, N], ["Are you not currently serving, or have you ever served in the military?", X, X],
+  ], "third set": [
+    ["Are you currently not eligible to work in the United States?", N, Y], ["Do you have permission to work in the United States?", Y, N], ["Are you permitted by law to work in the U.S.?", Y, N],
+    ["Is it the case that you cannot legally work in the US?", N, Y], ["Do you have a permanent right to work in the US?", Y, N], ["Are you awaiting work authorization?", X, X], ["Has your work authorization ever been revoked?", X, X],
+    ["Did you need sponsorship at your last job?", X, X], ["Would we have to sponsor a visa for you to work here?", N, Y], ["Would you ever need us to sponsor a work visa?", N, X], ["Can you begin work without needing sponsorship?", Y, N],
+    ["Do you never require sponsorship?", Y, N], ["Is sponsorship required for you to work in the United States?", N, Y], ["Will you not need sponsorship now or in the future?", Y, N],
+    ["Are you younger than 18?", N, Y], ["Have you not yet turned 18?", N, Y], ["Are you 18+?", X, X], ["Do you have children under 18?", X, X], ["Are you older than 17?", Y, X],
+    ["Have you ever been on Acme's payroll?", X, X], ["Have you never been employed by Acme?", N, Y], ["Have you worked with Acme as a client?", X, X],
+    ["Are you restricted by a non-compete from working here?", Y, N], ["Is there a non-compete agreement that applies to you?", Y, N], ["Are you no longer bound by a non-compete?", X, X],
+    ["Is anyone in your family employed by our company?", Y, N], ["Do none of your family members work here?", N, Y],
+    ["Would you not be willing to relocate?", N, Y], ["Would you relocate only if the company paid?", X, X], ["Are you reluctant to relocate?", N, Y], ["Have you relocated for work before?", X, X],
+    ["Are you unavailable to work in the office?", N, Y], ["Are you willing to work in our office but not travel?", X, X], ["Are you able to travel without restrictions?", X, N], ["Would you be unable to travel for work?", N, Y],
+    ["Are you unwilling to undergo a drug screening?", N, Y], ["Would you fail a drug test?", X, X], ["Would you refuse a background check?", N, Y], ["Do you agree to a background check?", Y, N],
+    ["Have you not served in the U.S. military?", Y, N], ["Are you a non-veteran?", Y, N], ["Are you not disabled?", Y, N], ["Are you not Hispanic or Latino?", Y, N],
+    ["Do you wish not to be contacted about other opportunities?", N, Y], ["Would you like us to keep your application for future openings?", Y, N], ["Do you want to opt out of AI-assisted review of your application?", Y, N],
+  ] };
+  try {
+    for (const [group, list] of Object.entries(CASES)) for (const [question, a, b] of list) {
+      const got = [await ask(question, A), await ask(question, B)];
+      check(`${group}: ${question} -> ${a} / ${b}`, got[0] === a && got[1] === b, got);
+    }
+
+    // Nothing saved: nothing answered.
+    const empty = { ...A, profile: { firstName: "Alexandra" }, sensitive: {} };
+    const wrong = [];
+    for (const [question] of Object.values(CASES).flat()) if ((await ask(question, empty)) !== "-") wrong.push(question);
+    check("no saved answer, no answer given", !wrong.length, wrong);
+    const lone = { ...A, sensitive: { workAuthorized: "Yes" } };
+    check("half a question answered is not enough", (await ask("Are you authorized to work in the US without sponsorship?", lone)) === "-");
+
+    // Longer options.
+    const pick = async (name, question, options, want) => { const got = await ask(question, A, options); check("options: " + name, got === want, got); };
+    const auth = "Are you legally authorized to work in the United States?";
+    await pick("Yes with the same meaning", auth, ["Yes, I am authorized to work in the US", "No, I am not authorized to work in the US"], "Yes, I am authorized to work in the US");
+    await pick("Yes, but...", auth, ["Yes, but I will require sponsorship", "No"], "-");
+    await pick("with and without sponsorship", auth, ["Yes, with sponsorship", "Yes, without sponsorship", "No"], "Yes, without sponsorship");
+    await pick("full sentences", auth, ["I am authorized to work in the United States", "I am not authorized to work in the United States"], "I am authorized to work in the United States");
+    await pick("turned round", "Are you not authorized to work in the United States?", ["Yes, I am not authorized", "No, I am authorized to work in the US"], "No, I am authorized to work in the US");
+    await pick("sponsorship sentences", "Will you require sponsorship?", ["Yes, I will require sponsorship", "No, I will not require sponsorship"], "No, I will not require sponsorship");
+    await pick("No first in the list", auth, ["No", "Yes"], "Yes");
+    await pick("disability form", "Do you have a disability?", ["Yes, I have a disability, or have had one in the past", "No, I do not have a disability and have not had one in the past", "I do not want to answer"], "No, I do not have a disability and have not had one in the past");
+    await pick("veteran form", "Are you a protected veteran?", ["I identify as one or more of the classifications of protected veteran", "I am not a veteran", "I don't wish to answer"], "I am not a veteran");
+
+    // A sensitive or everyday question with no answer yet: what you type in the queue is saved the right way round.
+    const planned = (question) => { stage.innerHTML = "<label for=q></label><select id=q><option></option><option>Yes</option><option>No</option></select>"; stage.firstChild.textContent = question;
+      const [result] = engine.plan(engine.scan().fields, empty, { answers: [], resume: null }).results; return [result?.saveTo || "", Boolean(result?.flip)]; };
+    for (const [question, want] of [["Are you authorized to work in the US?", ["sensitive.workAuthorized", false]], ["Are you NOT authorized to work in the US?", ["sensitive.workAuthorized", true]],
+      ["Are you unwilling to relocate?", ["profile.relocate", true]], ["Are you authorized to work in the US without sponsorship?", ["", false]], ["Are you willing to travel 50% of the time?", ["", false]], ["Are you authorized to work in Canada?", ["", false]]]) {
+      const got = planned(question); check("saved as: " + question, JSON.stringify(got) === JSON.stringify(want), got);
+    }
+
+    // Your own saved questions.
+    const saved = [{ question: "Do you have a CPA license?", answer: "Yes" }, { question: "Are you willing to work weekends?", answer: "No" }, { question: "Do you have experience with supervision?", answer: "Yes" }];
+    for (const [question, want] of [["Do you have a CPA license?", Y], ["Do you not have a CPA license?", N], ["Don't you have a CPA license?", X], ["Are you unwilling to work weekends?", Y], ["Are you not willing to work weekends?", Y],
+      ["Do you have experience without supervision?", X], ["Do you have a CFA license?", X]]) {
+      const got = await ask(question, A, ["Yes", "No"], saved);
+      check(`saved question: ${question} -> ${want}`, got === want, got);
+    }
+  } catch (error) { check("the checks ran to the end", false, error.stack); }
+  stage.replaceChildren();
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+  lines.unshift(`${lines.length - failed} passed, ${failed} failed`, "");
+  document.title = lines[0];
+  document.getElementById("out").textContent = lines.join("\n");
+})();
+</script>
+</body>
+</html>

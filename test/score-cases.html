@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job score checks</title>
+<style>body { font: 14px sans-serif; max-width: 1000px; margin: 20px auto; } pre { white-space: pre-wrap; } iframe { width: 900px; height: 600px; border: 0; }</style>
+</head>
+<body>
+<h1>Job score checks</h1>
+<!-- Self-running, like regressions.html: serve the PROJECT folder and open this page.
+       http://localhost:8001/test/score-cases.html
+     The preferences here are made up. -->
+<pre id="out">Running...</pre>
+<h2>Saved listings, scored with the made-up preferences</h2>
+<pre id="real"></pre>
+<div id="stage"></div>
+
+<script>
+  // An in-memory stand-in for Chrome's storage, so saving and backups can be tested here.
+  // Every method is replaced, and resume files are never touched.
+  {
+    const area = () => {
+      let data = {};
+      return {
+        get: async (key) => structuredClone(typeof key === "string" ? (key in data ? { [key]: data[key] } : {}) : data),
+        set: async (more) => { Object.assign(data, structuredClone(more)); },
+        clear: async () => { data = {}; },
+      };
+    };
+    globalThis.chrome = { storage: { local: area(), session: area() } };
+  }
+</script>
+<script src="../lib/fieldMap.js"></script><script src="../lib/questions.js"></script><script src="../lib/choices.js"></script>
+<script src="../content/dom.js"></script>
+<script src="../content/controls.js"></script>
+<script src="../content/adapters/greenhouse.js"></script>
+<script src="../content/adapters/workday.js"></script>
+<script src="../content/adapters/generic.js"></script>
+<script src="../content/engine.js"></script>
+<script src="../content/jobReader.js"></script>
+<script src="../lib/storage.js"></script>
+<script src="../lib/backup.js"></script>
+<script src="../lib/jobReview.js"></script>
+<script src="../lib/skills.js"></script>
+<script src="../lib/jobScore.js"></script>
+<script>
+(async () => {
+  const { storage, backup, skills, jobReview, jobScore, jobReader, engine } = JAH;
+  const NOW = Date.parse("2026-12-23T12:00:00Z");
+  const lines = [];
+  const check = (name, ok, extra) => lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]"));
+  const same = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want), { got, want });
+  const attempt = async (name, test) => { try { await test(); } catch (error) { check(name, false, "threw: " + error.stack); } };
+
+  const prefs = (more = {}) => ({ ...storage.emptyReview(), ...more });
+  const listing = (text, more = {}) => jobReview.parse({
+    title: "Analyst", locations: [], arrangement: "", trustRemoteFlag: true, posting: null, ...more,
+    lines: text.split("\n").map((line) => line.trim()).filter(Boolean).map((line) =>
+      line.startsWith("# ") ? { text: line.slice(2), kind: "heading" } : line.startsWith("- ") ? { text: line.slice(2), kind: "item" } : { text: line, kind: "text" }),
+  }, NOW);
+  const need = (text) => `# Requirements\n- ${text}`;
+  const part = (result, key) => result.parts.find((item) => item.key === key);
+
+  // ---------- skills in a text ----------
+  const names = (text, extra) => skills.find(text, extra).map((item) => item.name).sort();
+  const finds = (name, text, want, extra) => same(`skills: ${name}`, names(text, extra), want);
+  finds("other wordings", "Advanced MS Excel, PowerBI and financial modelling", ["Excel", "Financial modeling", "Power BI"]);
+  finds("'excel in' is not Excel", "You excel in a fast-paced team. Excel at teamwork.", []);
+  finds("whole words only", "Sasha saps the forecasted oracles", []);
+  finds("longest wording wins", "Cash flow forecasting", ["Cash flow forecasting"]);
+  finds("R next to other languages", "Python, R or SQL", ["Python", "R", "SQL"]);
+  finds("R&D and initials are not R", "Our R&D team, led by J. R. Smith", []);
+  finds("SAP needs capitals", "SAP, not tree sap", ["SAP"]);
+  finds("M&A and FX", "M&A and FX exposure", ["Foreign exchange", "Mergers and acquisitions"]);
+  finds("hyphens and spaces", "month end close and Sarbanes Oxley", ["Month-end close", "SOX"]);
+  finds("your own wording", "Knowledge of Loan IQ is needed", ["Loan IQ"], ["Loan IQ"]);
+  {
+    const mine = skills.readList("excel\n- Pivot Tables\nR; Loan IQ\nFinancial modeling in Excel");
+    same("skills box: names and own words", [mine.known, mine.own], [["Excel", "Pivot tables", "R", "Financial modeling"], ["Loan IQ"]]);
+    check("skills box: VBA also counts as Excel", skills.readList("VBA").covered.has("Excel"));
+    same("skills box: empty", skills.readList(" \n , ").known, []);
+  }
+
+  // ---------- each part ----------
+  const experience = (name, text, more, fit) => {
+    const got = part(jobScore.score(listing(text), prefs(more)), "experience");
+    check(`experience: ${name}`, got.fit === fit, { got, fit });
+  };
+  experience("meets it", need("2+ years of experience in finance"), { yearsWithout: "2" }, 1);
+  experience("one year short", need("3+ years of experience in finance"), { yearsWithout: "2" }, 0.8);
+  experience("a few months short still meets it", need("1+ years of experience in finance"), { yearsWithout: "0.8" }, 1);
+  experience("two years short", need("4+ years of experience in finance"), { yearsWithout: "2" }, 0.4);
+  experience("far short", need("8+ years of experience in finance"), { yearsWithout: "2" }, 0.1);
+  experience("entry level", "This is an entry level role.", { yearsWithout: "0" }, 1);
+  experience("not listed is left out", need("Excel"), { yearsWithout: "0" }, null);
+  experience("no years saved is left out", need("3+ years of experience in finance"), {}, null);
+  experience("only preferred years are left out", need("3+ years of experience in finance preferred"), { yearsWithout: "0" }, null);
+  experience("internships count", need("2+ years of experience, including internships"), { yearsWithout: "0", yearsWith: "2" }, 1);
+  experience("internships do not count", need("2+ years of experience, excluding internships"), { yearsWithout: "0", yearsWith: "2" }, 0.4);
+  experience("silent: internships left out", need("2+ years of experience in finance"), { yearsWithout: "0", yearsWith: "2" }, 0.4);
+
+  const skillFit = (name, text, mine, fit) => {
+    const got = part(jobScore.score(listing(text), prefs({ skills: mine })), "skills");
+    check(`skills part: ${name}`, got.fit === null ? fit === null : Math.abs(got.fit - fit) < 0.001, { got, fit });
+  };
+  skillFit("required counts double", "# Requirements\n- Excel\n# Preferred\n- Tableau", "Excel", 2 / 3);
+  skillFit("a wish inside the requirements counts once", "# Requirements\n- Excel\n- Tableau is a plus", "Excel", 2 / 3);
+  skillFit("one of several alternatives is enough", need("Tableau or Power BI"), "Tableau", 1);
+  skillFit("only the alternatives are excused", need("Excel, SQL and either Tableau or Power BI"), "Excel\nTableau", 2 / 3);
+  skillFit("examples need only one", need("Tools such as Tableau, Power BI, and Alteryx"), "Tableau", 1);
+  skillFit("none of the alternatives", need("Tableau or Power BI"), "Excel", 0);
+  skillFit("subjects of a degree are not skills", need("Bachelor's degree in Accounting or Statistics\n- Excel"), "Excel", 1);
+  skillFit("no skills saved is left out", need("Excel"), "", null);
+  skillFit("no skill recognised is left out", need("Curiosity"), "Excel", null);
+
+  const role = (title, target, fit) => {
+    const got = part(jobScore.score(listing("Text.", { title }), prefs({ titles: target })), "role");
+    check(`role: "${title}" for "${target}"`, got.fit === fit, { got, fit });
+  };
+  role("Senior Credit Analyst", "Credit Analyst", 1);
+  role("Analyst, Investment Operations", "Investment Operations Analyst", 0.8);
+  role("Treasury Associate", "Treasury Analyst", 0.4);
+  role("Marketing Analyst", "Credit Analyst", 0);
+  role("Financial Planning & Analysis Analyst", "FP&A Analyst", 1);
+  role("Accreditation Clerk", "Credit Analyst", 0);
+
+  const salary = (name, text, more, fit) => {
+    const got = part(jobScore.score(listing(text), prefs(more)), "salary");
+    check(`salary: ${name}`, got.fit === null ? fit === null : Math.abs(got.fit - fit) < 0.001, { got, fit });
+  };
+  const range = { salaryMin: "50000", salaryTarget: "60000" };
+  salary("below the lowest", "Salary range: $40,000 - $45,000", range, 0);
+  salary("only the top reaches the lowest", "Salary range: $40,000 - $50,000", range, 0.3);
+  salary("middle at the lowest", "Salary range: $45,000 - $55,000", range, 0.5);
+  salary("middle half way", "Salary range: $50,000 - $60,000", range, 0.75);
+  salary("middle at the target", "Salary range: $55,000 - $65,000", range, 1);
+  salary("only a lowest", "Salary range: $50,000 - $52,000", { salaryMin: "50000" }, 1);
+  salary("hourly", "Pay: $30 per hour", range, 1);
+  salary("other currency is left out", "Salary range: $80,000 - $90,000 CAD", range, null);
+  salary("not listed is left out", "Competitive pay.", range, null);
+  salary("the range for your place", "The salary by location:\nCambridge, MA: $70,000 - $80,000\nCharlotte, NC: $40,000 - $45,000", { ...range, places: "Charlotte, NC" }, 0);
+
+  // ---------- places ----------
+  const fits = (locations, places, fit, arrangement = "") => {
+    const got = part(jobScore.score(listing("Text.", { locations, arrangement }), prefs({ places })), "location");
+    check(`place: ${JSON.stringify(locations)} with "${places.replace(/\n/g, ", ")}"`, got.fit === fit, { got, fit, read: locations.map(jobScore.placesIn) });
+  };
+  fits(["Chicago, IL"], "Chicago, IL", 1);
+  fits(["Chicago"], "Chicago, IL", 1);
+  fits(["Chicago, United States"], "Chicago, IL", 1);
+  fits(["Chicago, Illinois 60601"], "Chicago", 1);
+  fits(["Springfield, MO"], "Springfield, IL", 0);
+  fits(["Newark, NJ"], "NJ", 1);
+  fits(["Newark, New Jersey"], "New Jersey", 1);
+  fits(["Albany, NY"], "New York", 0);
+  fits(["Albany, NY"], "NY", 1);
+  fits(["New York, New York"], "New York, NY", 1);
+  fits(["New York City"], "New York, NY", 1);
+  fits(["US-NY-New York"], "New York, NY", 1);
+  fits(["Omaha-NE"], "New York, NY", 0);
+  fits(["US-NE-Omaha"], "New York, NY", 0);
+  fits(["Washington, DC"], "Washington, DC", 1);
+  fits(["Seattle, Washington"], "WA", 1);
+  fits(["Portland, OR or Remote"], "OR", 1);
+  fits(["San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States"], "New York, NY", 1);
+  fits(["Omaha, NE", "Chicago, IL"], "Chicago, IL", 1);
+  fits(["Omaha, NE"], "United States", 1);
+  fits(["Toronto, ON"], "United States", 0);
+  fits(["London, United Kingdom"], "United States", 0);
+  fits(["United States"], "Chicago, IL", null);
+  fits(["Texas"], "Dallas, TX", null);
+  fits(["Headquarters"], "Chicago, IL", null);
+  fits(["2 Locations"], "Chicago, IL", null);
+  fits([], "Chicago, IL", null);
+
+  const arrangement = (label, more, fit) => {
+    const got = part(jobScore.score(listing("Text.", { arrangement: label }), prefs(more)), "location");
+    check(`arrangement: ${label || "not listed"} with ${Object.keys(more)}`, got.fit === fit, { got, fit });
+  };
+  arrangement("Hybrid", { onSite: true, hybrid: true }, 1);
+  arrangement("Remote", { onSite: true, hybrid: true }, 0);
+  arrangement("", { onSite: true, hybrid: true }, null);
+  arrangement("Remote", {}, null);
+  {
+    const job = listing("Text.", { locations: ["Omaha, NE"], arrangement: "Remote" });
+    check("place: does not matter for remote work you accept", part(jobScore.score(job, prefs({ remote: true, places: "Chicago, IL" })), "location").fit === 1);
+    const both = listing("Text.", { locations: ["Chicago, IL"], arrangement: "Remote" });
+    check("location: right place but wrong arrangement is 0", part(jobScore.score(both, prefs({ onSite: true, places: "Chicago, IL" })), "location").fit === 0);
+  }
+
+  // ---------- the whole score ----------
+  {
+    // Experience 28 of 35, skills 21 of 35, role 5, location 10, no salary = 64 of 85 points = 75.
+    const job = listing("# Requirements\n- 3+ years of experience in finance\n- Excel\n- SQL\n- Tableau\n- Python\n- Bloomberg", { title: "Credit Analyst", locations: ["Chicago, IL"] });
+    const mine = { titles: "Credit Analyst", yearsWithout: "2", skills: "Excel\nSQL\nTableau", places: "Chicago, IL", salaryMin: "50000" };
+    const result = jobScore.score(job, prefs(mine));
+    check("score: the worked example is 75, from 4 of 5 parts", result.score === 75 && result.label === "Worth applying" && result.known === 4 && result.pointsUsed === 64 && result.weightUsed === 85, result);
+    check("score: reasons are given", part(result, "experience").reason === "Asks for 3+ years, you have 2 years" && part(result, "skills").details.join() === "You have: Excel, SQL, Tableau,Missing: Python, Bloomberg", result.parts);
+    const more = jobScore.score(job, prefs({ ...mine, yearsWith: "3" }));
+    check("score: silent on internships shows both", more.score === 75 && more.withInternships?.score === 84 && more.withInternships.years === 3, more);
+
+    const all = { titles: "Credit Analyst", skills: "Excel\nSQL\nTableau\nPython", places: "Chicago, IL", yearsWithout: "0" };
+    const asks = (years, tools) => listing(`# Requirements\n- ${years}+ years of experience in finance\n${tools.map((name) => `- ${name}`).join("\n")}`, { title: "Credit Analyst", locations: ["Chicago, IL"] });
+    const tools = ["Excel", "SQL", "Tableau", "Python"];
+    const far = jobScore.score(asks(3, tools), prefs(all));
+    check("score: over two years short stays below 50", far.score === 49 && far.farShort && far.label === "Probably skip", far);
+    const near = jobScore.score(asks(2, tools), prefs(all));
+    check("score: two years short is not held down", near.score > 49 && !near.farShort, near);
+    const counted = jobScore.score(asks(3, tools), prefs({ ...all, yearsWith: "1" }));
+    check("score: the internship score has its own limit", counted.score === 49 && counted.withInternships?.score > 49, counted);
+    const weightFor = (names) => part(jobScore.score(asks(0, names), prefs(all)), "skills").weight;
+    same("score: few recognised skills weigh less", [1, 2, 4].map((count) => weightFor(tools.slice(0, count))), [9, 18, 35]);
+
+    const few = jobScore.score(job, prefs({ titles: "Credit Analyst", places: "Chicago, IL" }));
+    check("score: none without experience or skills", few.score === null && few.known === 2, few);
+    const one = jobScore.score(job, prefs({ yearsWithout: "2" }));
+    check("score: none from one part", one.score === null && one.known === 1, one);
+    const none = jobScore.score(job, prefs());
+    check("score: none without preferences", none.score === null && none.known === 0, none);
+    const worst = jobScore.score(listing("# Requirements\n- 9 years of experience in finance\n- SQL", { title: "Chef" }), prefs({ yearsWithout: "0", skills: "Excel", titles: "Analyst" }));
+    check("score: stays within 1 to 100", worst.score >= 1 && worst.label === "Probably skip", worst);
+  }
+
+  // ---------- dealbreakers ----------
+  {
+    const good = { yearsWithout: "5", skills: "Excel", salaryMin: "50000", places: "Chicago, IL", onSite: true };
+    const base = "# Requirements\n- 1+ years of experience in finance\n- Excel\n";
+    const stops = (name, extra, key, more, kind) => {
+      const job = listing(base + extra, more);
+      const on = jobScore.score(job, prefs({ ...good, [key]: true }));
+      const off = jobScore.score(job, prefs(good));
+      check(`dealbreaker: ${name}`, on.score !== null && on.score <= 20 && on.dealbreakers[0]?.kind === kind && !off.dealbreakers.length && off.score > 20, { on, off });
+    };
+    stops("commission only", "# Pay\nThis is a 100% commission role.", "stopCommission", {}, "commission");
+    stops("no sponsorship", "# Visas\nWe will not sponsor applicants for work visas.", "stopSponsorship", {}, "sponsorship");
+    stops("clearance", "# Other\nMust hold an active security clearance.", "stopClearance", {}, "clearance");
+    stops("licence", "- Series 7 required", "stopLicence", {}, "licence");
+    stops("place", "", "stopPlace", { locations: ["Omaha, NE"] }, "place");
+    stops("arrangement", "", "stopArrangement", { arrangement: "Remote" }, "arrangement");
+    stops("salary", "# Pay\nSalary range: $30,000 - $40,000", "stopSalary", {}, "salary");
+    const wish = jobScore.score(listing(`${base}- CFA preferred`), prefs({ ...good, stopLicence: true }));
+    check("dealbreaker: a preferred licence is not one", !wish.dealbreakers.length, wish.dealbreakers);
+    const silent = jobScore.score(listing(base), prefs({ ...good, stopPlace: true, stopArrangement: true, stopSalary: true }));
+    check("dealbreaker: missing facts never trigger one", !silent.dealbreakers.length && silent.score === 100, silent);
+    const warned = jobScore.score(listing(base, { locations: ["Omaha, NE"] }), prefs(good));
+    check("place off the list is a warning when not a dealbreaker", /Omaha/.test(warned.placeWarning), warned);
+  }
+
+  // ---------- years from saved jobs ----------
+  same("years from jobs: overlaps once, internships apart", jobScore.yearsFromJobs([
+    { jobTitle: "Analyst", startDate: "2025-01", endDate: "2025-12", current: false },
+    { jobTitle: "Assistant", startDate: "2025-07", endDate: "2025-12", current: false },
+    { jobTitle: "Finance Intern", startDate: "2024-06", endDate: "2024-11", current: false },
+    { jobTitle: "No dates", startDate: "", endDate: "", current: false },
+  ], new Date(2026, 11, 23)), { without: 1, with: 1.5 });
+
+  // ---------- saving, and backups ----------
+  await attempt("storage", async () => {
+    same("storage: starts empty", (await storage.getData()).review, storage.emptyReview());
+    await storage.setReviewField("titles", "Credit Analyst\nTreasury Analyst");
+    await storage.setReviewField("salaryMin", " $50,000 ");
+    await storage.setReviewField("yearsWithout", "1.5");
+    await storage.setReviewField("salaryTarget", "$62.5K");
+    check("storage: 62.5K is 62,500", (await storage.getData()).review.salaryTarget === "62500");
+    await storage.setReviewField("hybrid", true);
+    await storage.setReviewField("stopCommission", true);
+    await storage.setProfileField("firstName", "Alexandra");
+    const { review, profile } = await storage.getData();
+    check("storage: saved, cleaned, and kept by later saves", review.titles.includes("Treasury") && review.salaryMin === "50000" && review.yearsWithout === "1.5" && review.hybrid && review.stopCommission && profile.firstName === "Alexandra", review);
+    for (const [key, value] of [["salaryMin", "lots"], ["yearsWith", "2k"], ["yearsWith", "-1"], ["yearsWith", "99"], ["titles", "x".repeat(5001)], ["nope", "1"]]) {
+      let refused = false;
+      try { await storage.setReviewField(key, value); } catch { refused = true; }
+      check(`storage: refuses ${key} = ${value.slice(0, 5)}`, refused);
+    }
+    same("storage: a refused value changes nothing", (await storage.getData()).review, review);
+
+    const file = JSON.stringify((await backup.buildBackup()).backup);
+    same("backup: round trip keeps the preferences", backup.parseBackup(file).data.review, review);
+    const change = (edit) => { const copy = JSON.parse(file); edit(copy.data); return () => backup.parseBackup(JSON.stringify(copy)).data.review; };
+    same("backup: an older file without them is accepted", change((data) => { delete data.review; })(), storage.emptyReview());
+    check("backup: unknown keys are dropped", !("extra" in change((data) => { data.review.extra = "x"; })()));
+    for (const [name, edit] of [["text for a switch", (data) => { data.review.hybrid = "yes"; }], ["words for a number", (data) => { data.review.salaryMin = "lots"; }],
+      ["a list for text", (data) => { data.review.titles = []; }], ["not an object", (data) => { data.review = "x"; }]]) {
+      let message = "accepted";
+      try { change(edit)(); } catch (error) { message = error.message; }
+      check(`backup: rejects ${name}`, message.startsWith("Import rejected"), message);
+    }
+  });
+
+  // ---------- preferences never reach a form ----------
+  await attempt("never in a form", async () => {
+    const review = prefs({ titles: "SECRETTITLE", skills: "SECRETSKILL", places: "SECRETPLACE", yearsWithout: "41", yearsWith: "42", salaryMin: "51234", salaryTarget: "61234" });
+    const data = { ...storage.emptyData(), review };
+    const labels = ["Desired salary", "Salary expectations", "Minimum salary", "Years of experience", "Target job title", "Job title", "Skills", "Preferred location", "Work arrangement"];
+    const form = document.getElementById("stage");
+    form.innerHTML = `<form>${labels.map((label, i) => `<label for="q${i}">${label}</label><input id="q${i}">`).join("")}</form>`; // fixed test markup only
+    const scan = engine.scan();
+    const plan = engine.plan(scan.fields, data, { answers: [] });
+    await engine.fill(scan.scanId, plan.fills, null);
+    const typed = [...form.querySelectorAll("input")].map((input) => input.value);
+    check("preferences: none reaches a form", scan.fields.length === labels.length && !plan.fills.length && typed.every((value) => value === "") && !/SECRET|51234|61234/.test(JSON.stringify(plan)), { typed, plan });
+  });
+
+  // ---------- real listings: nothing breaks, and the parts make sense ----------
+  const sample = prefs({ titles: "Credit Analyst\nTreasury Analyst\nInvestment Operations Analyst\nFinancial Analyst", yearsWithout: "0", yearsWith: "1", salaryMin: "50000", salaryTarget: "60000",
+    skills: "Excel\nPowerPoint\nSQL\nFinancial modeling\nFinancial analysis\nReconciliation", places: "New York, NY\nChicago, IL\nCharlotte, NC", onSite: true, hybrid: true });
+  const stage = document.getElementById("stage");
+  const report = [];
+  for (const file of ["greenhouse-mercury", "greenhouse-robinhood", "greenhouse-chime", "greenhouse-drw", "greenhouse-imc", "greenhouse-point72", "workday-capitalone", "workday-ntrs", "workday-huntington", "workday-fmr", "workday-troweprice"]) {
+    await attempt(file, async () => {
+      const frame = document.createElement("iframe");
+      frame.srcdoc = await (await fetch(`fixtures/listings/${file}.html`)).text();
+      const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+      stage.replaceChildren(frame);
+      await loaded;
+      const raw = jobReader.read({ document: frame.contentDocument, location: new URL("https://jobs.example.com/job/1") });
+      const job = jobReview.parse(raw, NOW);
+      const result = jobScore.score(job, sample);
+      check(`real: ${file} is scored from what it says`, result.known >= 2 && (result.score === null || (result.score >= 1 && result.score <= 100)), result);
+      report.push(`${file}: ${result.score} ${result.label} (${result.known} of 5)${result.withInternships ? `, with internships ${result.withInternships.score}` : ""} - ${job.title}\n` +
+        result.parts.map((item) => `   ${item.name}: ${item.fit === null ? "-" : item.points} ${[item.reason, ...item.details].join(" | ")}`).join("\n"));
+    });
+  }
+
+  stage.replaceChildren();
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+  lines.push(`DONE ${lines.length - failed} passed, ${failed} failed`);
+  document.getElementById("out").textContent = lines.join("\n");
+  document.getElementById("real").textContent = report.join("\n\n");
+})();
+</script>
+</body>
+</html>

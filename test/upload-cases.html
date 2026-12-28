@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Resume upload checks</title></head>
+<body>
+<h1>Resume upload checks</h1>
+<!-- Self-running: serve the PROJECT folder and open this page. Each layout is a made-up copy of how job boards draw their resume box. -->
+<pre id="out">Running...</pre>
+<div id="page"></div>
+<script src="../lib/fieldMap.js"></script><script src="../lib/questions.js"></script><script src="../lib/choices.js"></script>
+<script src="../content/dom.js"></script><script src="../content/controls.js"></script><script src="../content/adapters/generic.js"></script>
+<script src="../content/engine.js"></script>
+<script>
+(async () => {
+  const lines = [];
+  const check = (name, ok, extra) => { lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]")); document.getElementById("out").textContent = lines.join("\n"); };
+  const page = document.getElementById("page");
+  const file = { name: "Made-up Resume.pdf", mimeType: "application/pdf", base64: btoa("%PDF-1.4 made up") };
+  const role = { resume: { id: "x" }, answers: [], jobDescriptions: {} };
+  const data = { profile: {}, education: {}, experience: [], languages: [], sensitive: {}, preferences: {} };
+  const hidden = 'type="file" style="display:none"';
+  const attach = async (html) => {
+    page.innerHTML = html;
+    const scan = JAH.engine.scan();
+    const { fills, results } = JAH.engine.plan(scan.fields, data, role);
+    const done = await JAH.engine.fill(scan.scanId, fills, { resume: file });
+    return { files: [...page.querySelectorAll('input[type="file"]')].map((input) => input.files.length), done, results, fields: scan.fields };
+  };
+  const cases = [
+    ["button beside a hidden box, no group", `<div><div>Resume/CV *</div><div><button type="button">Upload file</button><input ${hidden}></div></div>`, [1]],
+    ["drop area", `<h3>Resume</h3><div class="drop"><input ${hidden}><p>Drop your resume here or browse</p><p>PDF, DOCX up to 5MB</p></div>`, [1]],
+    ["label with formats and size", '<label for="r">Upload your Resume/CV (PDF or DOCX, max 5 MB)</label><input id="r" type="file">', [1]],
+    ["accept list without dots", '<label for="r">Resume</label><input id="r" type="file" accept="pdf,doc">', [1]],
+    ["resume and cover letter side by side", `<div><div><span>Resume</span><button type="button">Attach</button><input ${hidden}></div><div><span>Cover letter</span><button type="button">Attach</button><input ${hidden}></div></div>`, [1, 0]],
+    ["one box for both is left", `<div><span>Resume and cover letter</span><button type="button">Attach</button><input ${hidden}></div>`, [0]],
+    ["autofill from resume is left", `<div><span>Autofill from resume</span><button type="button">Upload resume</button><input ${hidden}></div>`, [0]],
+    ["transcript is left", `<div><span>Transcript</span><button type="button">Upload file</button><input ${hidden}></div>`, [0]],
+    ["a hidden box nobody can reach is left", `<div style="display:none"><span>Resume</span><button type="button">Upload</button><input type="file"></div>`, [0]],
+  ];
+  try {
+    for (const [name, html, want] of cases) {
+      const got = await attach(html);
+      check(name, JSON.stringify(got.files) === JSON.stringify(want), got);
+    }
+    const one = await attach(cases[0][1]);
+    check("named and marked as required", one.fields[0].label === "Resume/CV" && one.fields[0].required, one.fields[0]);
+
+    // Waits for the site to take the file in before anything else happens.
+    page.innerHTML = `<div id="area"><span>Resume</span><button type="button">Attach</button><input ${hidden}><p id="state"></p></div>`;
+    page.querySelector("input").onchange = () => { const state = document.getElementById("state"); state.textContent = "Uploading..."; setTimeout(() => { state.textContent = "Made-up Resume.pdf"; }, 2500); };
+    const scan = JAH.engine.scan();
+    const [result] = await JAH.engine.fill(scan.scanId, JAH.engine.plan(scan.fields, data, role).fills, { resume: file });
+    check("waits until the upload is done", result.status === "filled" && document.getElementById("state").textContent === "Made-up Resume.pdf", [result, document.getElementById("state").textContent]);
+
+    // A list that opens only when it is told it has the focus, as in a tab behind others.
+    page.innerHTML = '<input id="box">';
+    let told = 0;
+    const box = document.getElementById("box");
+    box.addEventListener("focusin", () => { told += 1; });
+    JAH.focus(box); JAH.focus(box);
+    check("a focused box is told so exactly once", told === 1, told);
+  } catch (error) { check("the checks ran to the end", false, error.stack); }
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+  lines.unshift(`${lines.length - failed} passed, ${failed} failed`, "");
+  document.getElementById("out").textContent = lines.join("\n");
+  document.title = lines[0];
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review job checks</title>
+<style>body { font: 14px sans-serif; max-width: 1000px; margin: 20px auto; } pre { white-space: pre-wrap; } iframe { width: 900px; height: 600px; border: 0; }</style>
+</head>
+<body>
+<h1>Review job checks</h1>
+<!-- Self-running, like regressions.html: serve the PROJECT folder and open this page.
+       http://localhost:8001/test/review-cases.html
+     The listings in fixtures/listings are trimmed copies of public postings. -->
+<pre id="out">Running...</pre>
+<pre id="facts"></pre>
+<div id="stage"></div>
+
+<script src="../lib/fieldMap.js"></script><script src="../lib/questions.js"></script><script src="../lib/choices.js"></script>
+<script src="../content/dom.js"></script>
+<script src="../content/controls.js"></script>
+<script src="../content/adapters/greenhouse.js"></script>
+<script src="../content/adapters/workday.js"></script>
+<script src="../content/adapters/generic.js"></script>
+<script src="../content/engine.js"></script>
+<script src="../content/jobReader.js"></script>
+<script src="../lib/jobReview.js"></script>
+<script>
+(async () => {
+  const { jobReader, jobReview } = JAH;
+  const NOW = Date.parse("2026-12-23T12:00:00Z");
+  const lines = [];
+  const check = (name, ok, extra) => lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]"));
+  const attempt = async (name, test) => { try { await test(); } catch (error) { check(name, false, "threw: " + error.stack); } };
+
+  // A listing from plain lines: "# heading", "- item", anything else is text.
+  const listing = (text, more = {}) => jobReview.parse({
+    title: "Analyst", locations: [], arrangement: "", trustRemoteFlag: true, posting: null, ...more,
+    lines: text.split("\n").map((line) => line.trim()).filter(Boolean).map((line) =>
+      line.startsWith("# ") ? { text: line.slice(2), kind: "heading" } : line.startsWith("- ") ? { text: line.slice(2), kind: "item" } : { text: line, kind: "text" }),
+  }, NOW);
+
+  // ---------- years ----------
+  const years = (name, text, expected) => {
+    const found = listing(text).years;
+    check(`years: ${name}`, found.text === expected, { expected, found });
+  };
+  const inList = (text) => `# Requirements\n- ${text}`;
+  years("3+ years", inList("3+ years of experience in FP&A"), "3+ years");
+  years("2-4 years", inList("2-4 years of relevant experience"), "2-4 years");
+  years("0 – 2 years", inList("0 – 2 years of experience in banking"), "0-2 years");
+  years("at least five years", inList("At least five years of experience"), "5+ years");
+  years("18 months", inList("18 months of experience in treasury"), "1.5+ years");
+  years("three (3) years", inList("Minimum of three (3) years' experience in credit"), "3+ years");
+  years("one year (1)", inList("Bachelor's degree in Finance plus one year (1) of experience in job offered"), "1+ years");
+  years("two or more years", inList("Two or more years of experience in accounting"), "2+ years");
+  years("entry level", "This is an entry level role on our treasury team.", "Entry level");
+  years("no experience needed", "No prior experience required. Training is provided.", "Entry level");
+  years("largest required", inList("5 years of experience in finance\n- 2 years of experience managing people"), "5+ years");
+  years("experience word missing", inList("3+ years in investment operations"), "3+ years");
+  years("ignores years in business", "In our 50 years in business we have built experience.\n# Requirements\n- Excel", "");
+  years("ignores the employer's experience", "With more than 15 years of experience, we serve clients worldwide.", "");
+  years("ignores 135 years", "With more than 135 years of financial experience we serve clients.", "");
+  years("ignores age", inList("Must be at least 18 years of age"), "");
+  years("ignores vesting", "Equity vests over 4 years. Great experience.", "");
+  years("ignores contract length", inList("This is a 12 month contract working in finance"), "");
+  years("ignores first year", inList("Series 7 within first 2 years of employment, working in sales"), "");
+  years("up to 2 years is a limit", inList("Up to 2 years of experience in finance"), "0-2 years");
+  years("less than 3 years is a limit", inList("Less than 3 years of professional experience"), "0-3 years");
+  years("no more than 3 years is a limit", inList("No more than 3 years of experience"), "0-3 years");
+  years("2 years or less", inList("2 years or less of experience"), "0-2 years");
+  years("no less than 2 years is not a limit", inList("No less than 2 years of experience in finance"), "2+ years");
+  years("a limit that rules people out", inList("Candidates with less than 2 years of experience will not be considered"), "");
+  years("not listed", "We want curious people who love finance.", "");
+  {
+    const found = listing("# Preferred Qualifications\n- 5+ years of experience in banking\n# Basic Qualifications\n- 2+ years of experience in finance").years;
+    check("years: preferred kept apart by heading", found.text === "2+ years" && found.others.length === 1 && found.others[0].preferred && found.others[0].min === 5, found);
+    const wish = listing(inList("2-5 years of experience in financial markets preferred")).years;
+    check("years: preferred by its own words", wish.text === "" && wish.others[0]?.preferred, wish);
+    const cpa = listing(inList("3+ years of experience in finance, CPA preferred")).years;
+    check("years: 'CPA preferred' does not make the years preferred", cpa.text === "3+ years", cpa);
+    const both = listing(inList("Bachelor's degree and 3 years of experience, or Master's degree and 1 year of experience")).years;
+    check("years: both degree options kept", both.text === "3+ years with a Bachelor's degree" && both.others[0]?.text === "1+ years with a Master's degree", both);
+    const block = listing("Nothing here.", { posting: { experienceMonths: 24, locations: [] } }).years;
+    check("years: from the page's data block", block.text === "2+ years", block);
+  }
+
+  // ---------- internships ----------
+  const interns = (name, text, expected) => {
+    const found = listing(text).internships;
+    check(`internships: ${name}`, found.value === expected, { expected, found });
+  };
+  interns("counted", inList("1+ years of finance experience (including internships)"), "Yes");
+  interns("counted as an option", inList("Internship or work experience in banking"), "Yes");
+  interns("internship experience", inList("Prior internship experience in finance"), "Yes");
+  interns("not counted", inList("2 years of full-time experience, not including internships"), "No");
+  interns("excluded", inList("1+ years of experience, excluding internships and co-ops"), "No");
+  interns("not mentioned", inList("2 years of experience in finance"), "");
+  interns("managing interns", inList("Experience managing interns"), "");
+
+  // ---------- salary ----------
+  const pay = (name, text, expected) => {
+    const found = listing(text).salaries.map(jobReview.salaryText);
+    check(`salary: ${name}`, JSON.stringify(found) === JSON.stringify(expected), { expected, found });
+  };
+  pay("range", "The salary range is $70,000 - $85,000.", ["$70,000 - $85,000 a year"]);
+  pay("K range", "Base salary: $70K-$85K", ["$70,000 - $85,000 a year"]);
+  pay("one K for both", "Base salary: $70-85K", ["$70,000 - $85,000 a year"]);
+  pay("second amount without a sign", "Salary Range:\n$67,500 - 111,500 USD", ["$67,500 - $111,500 a year"]);
+  pay("'to'", "The annual base salary range for this position is $70,000 to $90,000 depending on experience.", ["$70,000 - $90,000 a year"]);
+  pay("cents and 'per year'", "Base Pay Range: $87,339.00 - $100,439.00 per year", ["$87,339 - $100,439 a year"]);
+  pay("hourly", "Pay: $35/hour", ["$35 an hour (estimate: $72,800 a year)"]);
+  pay("hourly range", "The hourly rate is $28.50 - $32.25 per hour", ["$28.50 - $32.25 an hour (estimate: $59,280 - $67,080 a year)"]);
+  pay("Canadian dollars", "Salary range:\n$135,000 - $151,900 CAD", ["CA$135,000 - CA$151,900 a year"]);
+  pay("bonus after the range", "Base salary of $70,000 - $85,000 plus an annual bonus.", ["$70,000 - $85,000 a year"]);
+  pay("ignores a sign-on bonus", "Our pay includes a $10,000 sign-on bonus.", []);
+  pay("ignores revenue", "We pay attention to growth: $50 million in revenue and $12 billion in assets.", []);
+  pay("ignores 401(k)", "Compensation includes a 401(k) match of up to $11,500.", []);
+  pay("ignores a stipend", "Our pay package has a $12,000 stipend for tuition.", []);
+  pay("ignores loan sizes", "Underwrite loans from $50,000 - $250,000 for small businesses.", []);
+  pay("plus bonus right after the range", "Salary: $65,000 - $85,000 per year plus bonus up to $10,000", ["$65,000 - $85,000 a year"]);
+  pay("currency only at the end", "Salary: 65,000 - 85,000 USD annually", ["$65,000 - $85,000 a year"]);
+  for (const [currency, want] of [["$", 1], ["US Dollar", 1], ["dollars?", 0]]) {
+    await attempt(`salary: data block with currency "${currency}"`, () => {
+      const found = listing("Nothing here.", { posting: { locations: [], salary: { currency, min: 65000, max: 80000, unit: "YEAR" } } }).salaries.map(jobReview.salaryText);
+      check(`salary: data block with currency "${currency}"`, found.length === want, found);
+    });
+  }
+  pay("not listed", "We offer competitive pay.", []);
+  {
+    const found = listing("The salary information is listed below, by location.\nCambridge, MA: $131,300 - $149,800 for Analyst\nCharlotte, NC: $119,400 - $136,200 for Analyst").salaries;
+    check("salary: several places kept with their names", found.length === 2 && found[0].label === "Cambridge, MA" && found[1].label === "Charlotte, NC", found);
+    const block = listing("Nothing here.", { posting: { locations: [], salary: { currency: "USD", min: 65000, max: 80000, unit: "YEAR" } } }).salaries;
+    check("salary: from the page's data block", block[0]?.min === 65000 && block[0].max === 80000, block);
+  }
+
+  // ---------- work arrangement ----------
+  const place = (name, text, expected, more) => {
+    const found = listing(text, more).arrangement;
+    check(`arrangement: ${name}`, found.value === expected, { expected, found });
+  };
+  place("hybrid", "This role is designated as a hybrid position with required on-site presence.", "Hybrid");
+  place("days in office", "You will work 3 days per week in our Chicago office.", "Hybrid");
+  place("five days in office", "Five days a week in the office.", "On-site");
+  place("remote", "This is a fully remote role.", "Remote");
+  place("'not a remote role' is not remote", "Please note this is not a remote role.", "");
+  place("on-site", "This position is on-site in Dallas.", "On-site");
+  place("remote in the place name", "Text.", "Remote", { locations: ["Remote - USA"] });
+  place("cities or remote", "Text.", "Remote or on-site", { locations: ["New York, NY, Portland, OR, or Remote within United States"] });
+  place("the page's own label wins", "Remote roles may join a flexible program.", "On-site", { arrangement: "Office" });
+  place("remote flag", "Text.", "Remote", { posting: { remoteFlag: true, locations: [] } });
+  place("Workday's remote flag is not trusted", "Text.", "", { posting: { remoteFlag: true, locations: [] }, trustRemoteFlag: false });
+  place("not listed", "Our remote sensing data team is growing.", "");
+
+  // ---------- qualifications ----------
+  {
+    const found = listing("# You should:\n- Know Excel\n- SQL is a plus\nWe are an employer that hires widely.\n# Nice to have:\n- Python\n# Benefits\n- Lunch").qualifications;
+    check("qualifications: split, and the closing paragraphs left out", JSON.stringify(found) === JSON.stringify({ required: ["Know Excel"], preferred: ["SQL is a plus", "Python"] }), found);
+  }
+
+  // ---------- warnings ----------
+  const warns = (name, text, expected, more) => {
+    const found = listing(text, more).warnings.map((item) => item.kind);
+    check(`warning: ${name}`, JSON.stringify(found) === JSON.stringify(expected), { expected, found });
+  };
+  warns("no sponsorship", "The company will not sponsor applicants for work visas.", ["sponsorship"]);
+  warns("sponsorship offered", "We sponsor visas for this position.", []);
+  warns("community sponsor", "We do not only sponsor local events, we work with the community.", []);
+  warns("clearance", "Must hold an active security clearance.", ["clearance"]);
+  warns("commission only", "This is a 100% commission role.", ["commission"]);
+  warns("licence", inList("Series 7 and 63 required"), ["licence"]);
+  warns("graduation window", inList("Graduating between December 2028 and July 2029"), ["graduation"]);
+  warns("salary and commission is not commission only", "A competitive base salary plus commission-based compensation.", []);
+  warns("no clearance needed", "No security clearance is required.", []);
+  warns("clearance needed", "Must be able to obtain a security clearance.", ["clearance"]);
+  warns("closed", "This position has been filled.", ["closed"]);
+  warns("expired", "Text.", ["closed"], { posting: { locations: [], validThrough: "2026-11-01" } });
+  warns("still open today", "Text.", [], { posting: { locations: [], validThrough: "2026-12-23" } });
+
+  // ---------- reading pages ----------
+  const stage = document.getElementById("stage");
+  async function open(html) {
+    const frame = document.createElement("iframe");
+    frame.srcdoc = html;
+    const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+    stage.replaceChildren(frame);
+    await loaded;
+    return frame.contentDocument;
+  }
+  async function readHtml(html, address = "https://jobs.example.com/job/1") {
+    const page = await open(html);
+    const before = page.documentElement.outerHTML;
+    const raw = JSON.parse(JSON.stringify(jobReader.read({ document: page, location: new URL(address) })));
+    if (page.documentElement.outerHTML !== before) check("reading changes nothing on the page", false, address);
+    return raw;
+  }
+
+  const LONG = "<p>You will prepare monthly reports for the finance team and explain what changed.</p>".repeat(5);
+  const block = (more) => `<script type="application/ld+json">${JSON.stringify({ "@type": "JobPosting", ...more })}<\/script>`;
+
+  await attempt("schema block", async () => {
+    const raw = await readHtml(`<title>x</title>${block({ title: "Treasury Analyst", hiringOrganization: { name: "001 Example Co" }, jobLocation: { address: { addressLocality: "Newark", addressRegion: "NJ" } },
+      description: `&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;2+ years of experience in cash management&lt;/li&gt;&lt;/ul&gt;${LONG.replace(/</g, "&lt;")}` })}<h1>Treasury Analyst</h1><p>Loading</p>`);
+    const job = jobReview.parse(raw, NOW);
+    check("page: data block with escaped HTML", raw.status === "job" && job.company === "Example Co" && job.places[0] === "Newark, NJ" && job.years.text === "2+ years", { raw, job });
+  });
+  await attempt("stale block", async () => {
+    const raw = await readHtml(`${block({ title: "Old Job", hiringOrganization: { name: "Old Co" }, description: LONG })}<main><h1>Credit Analyst</h1>${LONG}<h2>Requirements</h2><ul><li>1 year of experience in credit</li></ul><a href="#">Apply</a> Apply now. Your responsibilities</main>`);
+    check("page: a data block about another job is ignored", raw.status === "job" && raw.title === "Credit Analyst" && !raw.posting && raw.staleBlock, raw);
+  });
+  await attempt("several jobs", async () => {
+    const raw = await readHtml(`${block({ title: "Job A", description: LONG })}${block({ title: "Job B", description: LONG })}<h1>Search results</h1><h3>Job A</h3><h3>Job B</h3>`);
+    check("page: a list of several jobs is not read as one", raw.status === "list" && !raw.lines.length, raw);
+    const links = await readHtml(`<main><h1>Open roles</h1>${LONG} experience requirements the role apply ${Array.from({ length: 9 }, (_, i) => `<a href="/jobs/${i}">Analyst ${i}</a>`).join("")}</main>`);
+    check("page: many job links and no single job", links.status === "list", links);
+  });
+  await attempt("form", async () => {
+    const raw = await readHtml(`<h1>Apply</h1><form><input><input><input><input></form>`);
+    check("page: an application form is not a listing", raw.status === "form", raw);
+    const empty = await readHtml(`<h1>Hello</h1><p>Nothing here</p>`);
+    check("page: an ordinary page is not a listing", empty.status === "none", empty);
+  });
+  await attempt("hidden text", async () => {
+    const raw = await readHtml(`<main><h1>Analyst</h1>${LONG}<p style="display:none">Requirements: 9 years of experience</p><p>Requirements, experience, responsibilities. Apply.</p></main>`);
+    check("page: hidden text is left out", raw.status === "job" && !JSON.stringify(raw.lines).includes("9 years"), raw.lines);
+  });
+
+  // ---------- real listings ----------
+  // [file, address, title, company, places, arrangement, salaries, years]
+  const REAL = [
+    ["greenhouse-mercury", "https://job-boards.greenhouse.io/mercury/jobs/6288891004", "Senior Credit Analyst", "Mercury",
+      ["San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States"], "Remote or on-site",
+      ["$142,900 - $160,700 a year", "$128,600 - $144,600 a year", "CA$135,000 - CA$151,900 a year"], ""],
+    ["greenhouse-robinhood", "https://job-boards.greenhouse.io/robinhood/jobs/8469660", "Finance & Strategy Analyst", "Robinhood",
+      ["New York, NY"], "Hybrid", ["$87,339 - $100,439 a year"], "1+ years"],
+    ["greenhouse-chime", "https://job-boards.greenhouse.io/chime/jobs/8994076002", "Senior Capital Markets Associate", "Chime Financial, Inc",
+      ["New York, NY, USA"], "Hybrid", ["$119,000 - $165,000 a year"], "4+ years"],
+    ["greenhouse-drw", "https://job-boards.greenhouse.io/drweng/jobs/8412340", "Associate, Global Trading Operations", "DRW",
+      ["Chicago"], "", ["$70,000 - $90,000 a year"], "3+ years"],
+    ["greenhouse-imc", "https://job-boards.eu.greenhouse.io/imc/jobs/4999969101", "Operations Analyst – Mid Office", "IMC",
+      ["Chicago, United States"], "", ["$100,000 - $140,000 a year"], ""],
+    ["greenhouse-point72", "https://job-boards.greenhouse.io/point72/jobs/8876354002", "2028 Point72 Academy Investment Analyst Summer Internship Program - US", "Point72",
+      ["United States"], "", ["$120,000 - $140,000 a year"], ""],
+    ["workday-capitalone", "https://capitalone.wd12.myworkdayjobs.com/en-US/Capital_One/job/McLean-VA/x", "Analyst, Specialty Underwriter and Portfolio Manager", "Capital One",
+      ["McLean, VA", "Charlotte, NC", "Cambridge, MA"], "Hybrid", ["$131,300 - $149,800 a year", "$119,400 - $136,200 a year", "$131,300 - $149,800 a year"], "2+ years"],
+    ["workday-ntrs", "https://ntrs.wd1.myworkdayjobs.com/en-US/northerntrust/job/Chicago-IL/x", "Analyst - Financial Analysis (Workplace Services)", "The Northern Trust Company",
+      ["Chicago, IL"], "Hybrid", ["$67,500 - $111,500 a year"], "3+ years"],
+    ["workday-huntington", "https://huntington.wd12.myworkdayjobs.com/en-US/HNBcareers/job/Dallas-TX/x", "Analyst - Note Finance", "The Huntington National Bank",
+      ["Dallas, TX"], "On-site", [], "0-2 years"],
+    ["workday-fmr", "https://fmr.wd1.myworkdayjobs.com/en-US/FidelityCareers/job/Merrimack-NH/x", "Analyst, Loan Operations", "Fidelity Service Company, Inc.",
+      ["Merrimack, NH"], "On-site", [], ""],
+    ["workday-troweprice", "https://troweprice.wd5.myworkdayjobs.com/en-US/TRowePrice/job/Baltimore-MD/x", "Associate Analyst - Financials", "TRowePrice",
+      ["Baltimore, MD"], "Hybrid", ["$120,000 - $160,000 a year", "$120,000 - $160,000 a year", "$120,000 - $160,000 a year"], "0-2 years"],
+  ];
+  const facts = [];
+  for (const [file, address, title, company, places, arrangement, salaries, wanted] of REAL) {
+    await attempt(file, async () => {
+      const raw = await readHtml(await (await fetch(`fixtures/listings/${file}.html`)).text(), address);
+      const job = jobReview.parse(raw, NOW);
+      const got = { title: job.title, company: job.company, places: job.places, arrangement: job.arrangement.value, salaries: job.salaries.map(jobReview.salaryText), years: job.years.text };
+      const want = { title, company, places, arrangement, salaries, years: wanted };
+      const wrong = Object.keys(want).filter((key) => want[key] !== null && JSON.stringify(want[key]) !== JSON.stringify(got[key]));
+      check(`real: ${file}`, raw.status === "job" && !wrong.length, { status: raw.status, wrong: wrong.map((key) => [key, want[key], got[key]]) });
+      facts.push(`${file}\n${JSON.stringify(job, null, 1)}`);
+    });
+  }
+
+  stage.replaceChildren();
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+  lines.push(`DONE ${lines.length - failed} passed, ${failed} failed`);
+  document.getElementById("out").textContent = lines.join("\n");
+  document.getElementById("facts").textContent = facts.join("\n\n");
+  window.reviewFacts = facts;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Made-up Workday stand-in</title></head>
+<body>
+<!-- TEST ONLY. Copies the layout of Workday's account form (seen live 2026-12-25, nothing typed) and
+     two simple steps. ?start=signin|info|none|error  ?name=Job title  ?slow=1 -->
+<div data-automation-id="applyFlowPage" id="flow"></div>
+<script>
+  const query = new URLSearchParams(location.search);
+  const steps = ["Create Account/Sign In", "My Information", "My Experience", "Review"];
+  window.__pressed = [];
+  const field = (name, label, type = "text", auto = "") =>
+    `<div data-automation-id="formField-${name}" data-fkit-id="${name}"><label for="${name}">${label}<abbr>*</abbr></label>
+     <div><input id="${name}" type="${type}" data-automation-id="${auto || name}" autocomplete="off"></div></div>`;
+  const VIEWS = {
+    account: () => `<div data-automation-id="signInContent"><h3>Create Account</h3><form data-automation-id="signInFormo">
+      ${field("email", "Email Address")}${field("password", "Password", "password")}${field("verifyPassword", "Verify New Password", "password")}
+      <div data-automation-id="formField-terms"><input type="checkbox" id="terms" data-automation-id="createAccountCheckbox"><label for="terms">${query.get("terms") || "Yes, I have read and consent to the terms and conditions."}</label></div>
+      <button type="submit" data-automation-id="createAccountSubmitButton">Create Account</button></form>
+      <button type="button" data-automation-id="signInLink">Sign In</button>
+      <input data-automation-id="beecatcher" name="website" type="text" style="position:absolute;left:-9999px"></div>`,
+    signin: () => `<div data-automation-id="signInContent"><h3>Sign In</h3><form data-automation-id="signInFormo">
+      ${field("email", "Email Address")}${field("password", "Password", "password")}
+      <button type="submit" data-automation-id="signInSubmitButton">Sign In</button></form>
+      <input data-automation-id="beecatcher" name="website" type="text" style="position:absolute;left:-9999px"></div>`,
+    info: () => field("name--legalName--firstName", "First Name") + field("name--legalName--lastName", "Last Name") + field("madeUp--color", "Favorite color of our logo"),
+    reversed: () => field("madeUp--travel", "Are you unwilling to travel?") + field("madeUp--age", "Are you under the age of 18?"),
+    experience: () => field("address--city", "City"),
+    review: () => "<p>Alexandra Sample</p>",
+    none: () => "<p>You have already applied for this job.</p>",
+  };
+  const NUMBER = { account: 1, signin: 1, info: 2, reversed: 2, experience: 3, review: 4 };
+  const NEXT = { account: "info", signin: "info", info: "experience", experience: "review" };
+  let view; window.__show = (name) => show(name);
+  function show(name) {
+    view = name;
+    const number = NUMBER[name];
+    const footer = number > 1 ? `<div data-automation-id="pageFooter"><button type="button" data-automation-id="pageFooterNextButton">${name === "review" ? "Submit" : "Save and Continue"}</button></div>` : "";
+    document.getElementById("flow").innerHTML = `<h2 data-automation-id="jobTitleHeading"></h2>` +
+      (number ? `<ol><li data-automation-id="progressBarActiveStep"><label>current step ${number} of 4</label><label>${steps[number - 1]}</label></li></ol>` : "") +
+      VIEWS[name]() + footer;
+    document.querySelector("h2").textContent = query.get("name") || "Test Analyst";
+  }
+  VIEWS.sent = () => "<h3>Congratulations!</h3><p>Your application has been submitted.</p>";
+  // ?go=1: the page's own button works.
+  addEventListener("click", (event) => { if (query.get("go") && event.target.closest('[data-automation-id="pageFooterNextButton"]')) setTimeout(() => show(view === "review" ? "sent" : NEXT[view]), 200); });
+  addEventListener("click", ({ target }) => {
+    if (!query.get("go")) return;
+    const own = target.closest("button")?.dataset.automationId;
+    if (own === "createAccountSubmitButton") {
+      if (query.get("exists")) document.querySelector("form").insertAdjacentHTML("beforeend", '<div role="alert" data-automation-id="errorMessage">An account with this email already exists.</div>');
+      else setTimeout(() => show("signin"), 200);
+    }
+    if (own === "signInLink") show("signin");
+    if (own === "signInSubmitButton") setTimeout(() => show("info"), 200);
+  });
+  window.__advance = () => show(NEXT[view]); // what a person's own press leads to
+  window.__view = () => view;
+  addEventListener("click", (event) => { const button = event.target.closest("button"); if (button) window.__pressed.push(button.textContent); }, true);
+  addEventListener("submit", (event) => { event.preventDefault(); window.__pressed.push("SUBMIT"); }, true);
+  setTimeout(() => show(query.get("start") || "account"), query.get("slow") ? 1200 : 100);
+</script>
+</body>
+</html>

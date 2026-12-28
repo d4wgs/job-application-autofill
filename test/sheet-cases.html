@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Google Sheet checks</title></head>
+<body>
+<!-- Self-running. Runs lib/sheet.js and the script it puts in the sheet, against a made-up sheet kept in memory.
+     Never contacts Google. The queue's part is at the end of queue-cases.html. -->
+<pre id="out">Running...</pre>
+<script>
+  const stored = {};
+  const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+  globalThis.chrome = { storage: { local: { get: async (key) => (key in stored ? { [key]: copy(stored[key]) } : {}), set: async (more) => { Object.assign(stored, copy(more)); } } } };
+</script>
+<script src="../lib/sheet.js"></script>
+<script>
+(async () => {
+  const { sheet } = JAH;
+  const lines = [];
+  const same = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify({ got, want }) + "]")); };
+
+  // ---------- a stand-in for the sheet ----------
+  const HEAD = ["Role", "Company Name", "Role Category", "Apply Date", "Source", "Referral/Contact", "Fit", "Resume Version", "Days Outstanding", "Response?", "Response Date", "Stage", "HireVue?", "Posting Link"];
+  const LISTS = { "Role Category": ["Inv. Ops", "Treasury/Cash", "Trade/Settlement", "Corporate Finance", "Other"], Source: ["Company site", "LinkedIn"], Fit: ["Strong", "Medium", "Stretch"], "Resume Version": ["Version A", "Version B"] };
+  let grid, max;
+  const blank = () => HEAD.map((name) => (/\?$/.test(name) ? false : ""));
+  const line = (values) => HEAD.map((name, i) => values[name] ?? blank()[i]);
+  const reset = (...rows) => { grid = [[...HEAD], ...rows.map(line), blank(), blank()]; max = grid.length; };
+  const range = (row, col, rows = 1, cols = 1) => ({
+    getValues: () => grid.slice(row - 1, row - 1 + rows).map((cells) => cells.slice(col - 1, col - 1 + cols)),
+    getValue: () => grid[row - 1][col - 1],
+    setValue(value) {
+      const list = LISTS[grid[0][col - 1]];
+      if (list && !list.includes(value)) throw new Error("The data you entered violates the data validation rules.");
+      grid[row - 1][col - 1] = value;
+    },
+    setNumberFormat() {},
+    getFormula: () => (String(grid[row - 1][col - 1]).startsWith("=") ? grid[row - 1][col - 1] : ""),
+    copyTo(to) { to.put(grid[row - 1][col - 1]); },
+    put(value) { grid[row - 1][col - 1] = value; },
+    getDataValidation: () => { const list = LISTS[grid[0][col - 1]]; return list ? { getCriteriaType: () => "LIST", getCriteriaValues: () => [list, true] } : null; },
+  });
+  const tab = {
+    getLastColumn: () => grid[0].length, getMaxRows: () => max, getRange: range,
+    getDataRange: () => ({ getValues: () => grid.map((cells) => [...cells]) }),
+    insertRowAfter() { grid.push(blank()); max += 1; },
+  };
+  const Google = {
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (name) => (name === sheet.TAB ? tab : null), getName: () => "Made-up tracker" }), flush() {}, DataValidationCriteria: { VALUE_IN_LIST: "LIST" }, CopyPasteType: {} },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    ContentService: { MimeType: {}, createTextOutput: (text) => ({ text, setMimeType() { return this; } }) },
+  };
+  const key = await sheet.key();
+  const doPost = new Function(...Object.keys(Google), sheet.script(key) + "\nreturn doPost;")(...Object.values(Google));
+  const ask = (action, row, as = key) => JSON.parse(doPost({ postData: { contents: JSON.stringify({ key: as, action, row }) } }).text);
+  const at = (row, name) => grid[row - 1][HEAD.indexOf(name)];
+
+  // ---------- the script ----------
+  const JOB = { role: "Treasury Analyst", company: "Acme Corp", category: "Treasury/Cash", date: "2026-12-28", source: "Company site", fit: "Strong", resume: "Version B", link: "https://acme.com/job/1" };
+  const OLD = { Role: "Old Analyst", "Company Name": "Old Co", "Apply Date": "2026-12-01", "Days Outstanding": "=D2", "Response?": true, Stage: "REJECTED" };
+  reset(OLD);
+  same("a wrong key is refused, nothing written", [ask("add", JOB, "guess").ok, at(3, "Role")], [false, ""]);
+  same("check: reads the dropdowns", [ask("check").name, ask("check").choices.resume, at(3, "Role")], ["Made-up tracker", ["Version A", "Version B"], ""]);
+  same("added to the first empty row", ask("add", JOB), { ok: true, result: "added", row: 3, left: [] });
+  same("every column is filled", ["Role", "Company Name", "Role Category", "Apply Date", "Source", "Fit", "Resume Version", "Posting Link"].map((name) => at(3, name)), [JOB.role, JOB.company, JOB.category, JOB.date, JOB.source, JOB.fit, JOB.resume, JOB.link]);
+  same("the rest is left to you", ["Referral/Contact", "Response?", "Stage", "HireVue?"].map((name) => at(3, name)), ["", false, "", false]);
+  same("Days Outstanding gets its formula", at(3, "Days Outstanding"), "=D2");
+  same("earlier rows are not touched", grid[1], line(OLD));
+  same("the same link twice adds nothing", [ask("add", JOB).result, at(4, "Role")], ["already", ""]);
+  same("same title elsewhere is another job", ask("add", { ...JOB, link: "https://acme.com/job/2" }).row, 4);
+  same("a full sheet gets a new row", [ask("add", { ...JOB, role: "Third" }).result, ask("add", { ...JOB, role: "Third", link: "x3" }).row], ["already", 5]);
+
+  reset(OLD, { Role: "Treasury analyst", "Company Name": "ACME Corp." }, { Role: "Cash Analyst", "Company Name": "Beta", "Apply Date": "2026-12-02" });
+  same("a row you started is completed", ask("add", JOB).result, "completed");
+  same("and what you typed stays", [at(3, "Role"), at(3, "Company Name"), at(3, "Apply Date"), at(5, "Role")], ["Treasury analyst", "ACME Corp.", JOB.date, ""]);
+  same("a job you typed in yourself is not added again", ask("add", { ...JOB, role: "Cash Analyst", company: "Beta", link: "x4" }), { ok: true, result: "already", row: 4 });
+  same("values that are not in a dropdown are left out", ask("add", { ...JOB, role: "New", link: "x9", fit: "Great", resume: "" }).left, ["Fit", "Resume Version"]);
+  ask("add", { ...JOB, role: '=IMPORTXML("https://evil.com")', link: "x10" });
+  same("a title can't become a formula", at(6, "Role"), 'IMPORTXML("https://evil.com")');
+  grid[0][0] = "Position";
+  same("a missing column is named", ask("add", JOB).error, "The column Role was not found in row 1.");
+
+  // ---------- working out the columns ----------
+  const category = (title, want) => same(`category: ${title}`, sheet.categoryOf(title), want);
+  category("Treasury Analyst", "Treasury/Cash");
+  category("Finance & Treasury Associate", "Treasury/Cash");
+  category("Cash Management Specialist", "Treasury/Cash");
+  category("Cash Equities Trade Support Analyst", "Trade/Settlement");
+  category("Settlements Associate", "Trade/Settlement");
+  category("Trading & Investment Operations Analyst", "Inv. Ops");
+  category("Operations Analyst - Financial Services", "Inv. Ops");
+  category("FP&A Analyst", "Corporate Finance");
+  category("Credit Analyst", "Corporate Finance");
+  category("Business Strategy & Operations Analyst", "Other");
+  category("Data Scientist", "Other");
+  category("", "");
+  same("fit from the score", [90, 75, 74, 50, 49, 1, null, undefined].map(sheet.fitOf), ["Strong", "Strong", "Medium", "Medium", "Stretch", "Stretch", "", ""]);
+  same("the date is the local day", sheet.today(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+  same("link: the job's own page", ["https://a.wd1.myworkdayjobs.com/Jobs/job/X/Analyst_R1/apply/applyManually", "https://a.wd1.myworkdayjobs.com/Jobs/job/X/Analyst_R1/apply", "https://acme.com/apply/5", "chrome://x"].map(sheet.linkOf),
+    ["https://a.wd1.myworkdayjobs.com/Jobs/job/X/Analyst_R1", "https://a.wd1.myworkdayjobs.com/Jobs/job/X/Analyst_R1", "https://acme.com/apply/5", ""]);
+
+  // ---------- sending ----------
+  const URL_OK = "https://script.google.com/macros/s/AKfy-made_up/exec";
+  const refused = async (address) => sheet.connect(address).then(() => "connected", () => "refused");
+  let sent = [], online = true;
+  globalThis.fetch = async (url, options) => {
+    if (!online) throw new TypeError("Failed to fetch");
+    sent.push({ url, credentials: options.credentials });
+    const text = doPost({ postData: { contents: options.body } }).text;
+    return { json: async () => JSON.parse(text) };
+  };
+  reset(OLD);
+  same("only a Google script address is accepted", [await refused("https://evil.com/macros/s/a/exec"), await refused("https://script.google.com.evil.com/macros/s/a/exec"), await refused("http://script.google.com/macros/s/a/exec"), sent.length], ["refused", "refused", "refused", 0]);
+  await sheet.connect(` ${URL_OK} `);
+  same("connected, without your Google sign-in", [(await sheet.get()).name, (await sheet.get()).choices.fit.length, sent[0].credentials], ["Made-up tracker", 3, "omit"]);
+  await sheet.set({ resumes: { r1: "Version A" } });
+  const row = await sheet.rowFor({ title: " Treasury  Analyst ", company: "Acme", url: "https://acme.com/1", roleId: "r1", score: 60 });
+  same("the row", row, { role: "Treasury Analyst", company: "Acme", category: "Treasury/Cash", date: sheet.today(), source: "Company site", fit: "Medium", resume: "Version A", link: "https://acme.com/1" });
+  online = false;
+  const failed = await sheet.add("a", row);
+  same("offline: kept, and you are told", [Boolean(failed.error), (await sheet.waiting()).length, at(3, "Role")], [true, 1, ""]);
+  online = true;
+  const later = await sheet.send();
+  same("sent later, once", [later.get("a").row, (await sheet.waiting()).length, at(4, "Role")], [3, 0, ""]);
+  same("told what was worked out", sheet.describe(later.get("a")), "Added to your Google Sheet, row 3. Worked out for you: Treasury/Cash, Medium.");
+  same("script holds the key and no placeholder", [sheet.script("k-1").includes('KEY = "k-1"'), /%KEY%|%TAB%/.test(sheet.script("k-1"))], [true, false]);
+  const { content_security_policy: { extension_pages: policy } } = await (await new Promise((done) => { const ask = new XMLHttpRequest(); ask.onload = () => done(new Response(ask.responseText)); ask.open("GET", "../manifest.json"); ask.send(); })).json();
+  same("Chrome allows Google's script addresses only", /connect-src ([^;]+)/.exec(policy)[1], "https://script.google.com https://script.googleusercontent.com");
+  const failures = lines.filter((text) => text.startsWith("FAIL")).length;
+  lines.unshift(`${lines.length - failures} passed, ${failures} failed`, "");
+  document.getElementById("out").textContent = lines.join("\n");
+  document.title = lines[0];
+})().catch((error) => { document.title = "FAIL"; document.getElementById("out").textContent = "FAIL " + error.stack; throw error; }).then(() => {});
+</script>
+</body>
+</html>

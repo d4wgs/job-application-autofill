@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Degree and language checks</title></head>
+<body>
+<h1>Degree and language checks</h1>
+<!-- Self-running: serve the PROJECT folder and open this page. All data is made up. -->
+<pre id="out">Running...</pre>
+<div id="stage"></div>
+<script>
+  globalThis.chrome = globalThis.chrome || {};
+  chrome.storage = chrome.storage || { local: { get: async () => ({}), set: async () => {} }, session: {} };
+</script>
+<script src="../lib/fieldMap.js"></script>
+<script src="../lib/questions.js"></script>
+<script src="../lib/choices.js"></script>
+<script src="../content/dom.js"></script>
+<script src="../content/controls.js"></script>
+<script src="../content/adapters/workday.js"></script>
+<script src="../content/adapters/generic.js"></script>
+<script src="../content/engine.js"></script>
+<script>
+(async () => {
+  const { engine, choices } = JAH, stage = document.getElementById("stage"), lines = [];
+  const check = (name, ok, extra) => lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]"));
+  const pick = (kind, saved, options, want) => { const got = options[choices.pick(kind, saved, options)] || "-"; check(`${kind}: ${saved} in [${options.join(" | ")}] -> ${want}`, got === want, got); };
+  const BS = "Bachelor of Science in Finance";
+  for (const [saved, options, want] of [
+    [BS, ["High School Diploma", "Associates Degree", "Bachelors Degree", "Masters Degree"], "Bachelors Degree"],
+    [BS, ["Bachelor of Arts", "Bachelor of Science", "Master of Science"], "Bachelor of Science"],
+    [BS, ["B.A.", "B.S.", "M.S."], "B.S."], [BS, ["BA/BS", "MA/MS", "MBA"], "BA/BS"], [BS, ["Associate's", "Bachelor's or equivalent (±16 years)", "Master's"], "Bachelor's or equivalent (±16 years)"],
+    [BS, ["2 Year Degree", "4 Year Degree", "Some College"], "4 Year Degree"], [BS, ["Undergraduate Degree", "Graduate Degree"], "Undergraduate Degree"],
+    [BS, ["Bachelor of Arts", "Master of Science"], "-"], [BS, ["Bachelor of Science in Nursing", "Master's"], "-"], [BS, ["Post-Baccalaureate Certificate", "Some College"], "-"],
+    [BS, ["Bachelor's or Master's", "PhD"], "-"], [BS, ["Bachelor's Degree in progress", "Bachelor's Degree"], "Bachelor's Degree"], [BS, ["Baccalaureate", "Doctorate"], "Baccalaureate"],
+    ["Bachelor's Degree", ["B.A.", "B.S.", "M.S."], "-"], ["Bachelors", ["Bachelor Degree", "Master Degree"], "Bachelor Degree"], ["B.S.", ["Bachelor's Degree", "Bachelor of Science (BS)"], "Bachelor of Science (BS)"],
+    ["B.S. in Business Administration", ["Bachelor of Business Administration", "Bachelor's Degree"], "Bachelor's Degree"], ["BSBA", ["Bachelor of Science", "Master's"], "Bachelor of Science"],
+    ["MBA", ["Bachelor's Degree", "Master's Degree"], "Master's Degree"], ["High school", ["Bachelor's Degree"], "-"],
+  ]) pick("degree", saved, options, want);
+  for (const [saved, options, want] of [
+    ["Fluent", ["1 - Beginner", "3 - Intermediate", "5 - Fluent"], "5 - Fluent"], ["Fluent", ["Basic", "Intermediate", "Advanced"], "Advanced"], ["Fluent", ["Elementary", "Limited Working", "Professional Working", "Full Professional", "Native / Bilingual"], "Full Professional"],
+    ["Fluent", ["Basic", "Advanced", "Native"], "-"], ["Fluent", ["Not fluent", "Fluent"], "Fluent"], ["Native", ["Beginner", "Fluent"], "Fluent"], ["Native", ["Fluent", "Native", "Native or bilingual"], "-"],
+    ["Advanced", ["Beginner", "Intermediate", "Fluent"], "-"], ["Intermediate", ["Beginner", "Conversational", "Fluent"], "Conversational"], ["Beginner", ["Basic", "Good"], "Basic"], ["Fluent", ["Low", "Medium", "High"], "High"], ["Fluent", ["None", "Basic"], "-"],
+  ]) pick("level", saved, options, want);
+
+  // Another site: a Languages section with ordinary lists.
+  const data = (language, more) => ({ profile: {}, education: { degree: BS }, experience: [], languages: [{ language: "English", reading: "Fluent", speaking: "Fluent", writing: "Fluent", fluent: true, ...language }], preferences: {}, sensitive: {}, ...more });
+  async function run(shown, saved, answers = []) {
+    const list = (id, label, options, value = "") => `<p><label for="${id}">${label}</label><select id="${id}"><option value="">Select One</option>${options.map((text) => `<option ${text === value ? "selected" : ""}>${text}</option>`).join("")}</select></p>`;
+    stage.innerHTML = "<h2>Education</h2>" + list("degree", "Degree", ["Bachelors Degree", "Masters Degree"]) + "<h2>Languages</h2>" + list("language", "Language", ["English", "Spanish"], shown) +
+      ["Comprehension", "Overall", "Reading Proficiency", "Speaking", "Writing"].map((name) => list(name, name, ["Beginner", "Intermediate", "Expert"])).join("");
+    const scan = engine.scan(), plan = engine.plan(scan.fields, data(saved), { answers });
+    const done = await engine.fill(scan.scanId, plan.fills, null);
+    return { values: [...stage.querySelectorAll("select")].map((box) => box.value), results: [...plan.results, ...done] };
+  }
+  const same = (name, got, want) => check(name, JSON.stringify(got.values) === JSON.stringify(want), got);
+  same("any site: degree and every level", await run("", {}), ["Bachelors Degree", "English", ...Array(5).fill("Expert")]);
+  same("any site: another language on the page keeps your levels out", await run("Spanish", {}), ["Bachelors Degree", "Spanish", ...Array(5).fill("")]);
+  same("different levels: Comprehension and Overall wait for you", await run("", { writing: "Intermediate" }), ["Bachelors Degree", "English", "", "", "Expert", "Expert", "Intermediate"]);
+  same("Comprehension and Overall from settings", await run("", { writing: "Intermediate", comprehension: "Fluent", overall: "Intermediate" }), ["Bachelors Degree", "English", "Expert", "Intermediate", "Expert", "Expert", "Intermediate"]);
+  same("only 'I am fluent' ticked", await run("", { reading: "", speaking: "", writing: "" }), ["Bachelors Degree", "English", ...Array(5).fill("Expert")]);
+  same("levels kept as saved questions still work", await run("", { reading: "", speaking: "", writing: "", fluent: false }, [{ question: "Speaking", answer: "Fluent" }]), ["Bachelors Degree", "English", "", "", "", "Expert", ""]);
+  same("nothing saved, nothing chosen", await run("", { reading: "", speaking: "", writing: "", fluent: false }), ["Bachelors Degree", "English", "", "", "", "", ""]);
+
+  // A list you type in: typing "Bachelor of Science" hides "Bachelor's Degree".
+  stage.innerHTML = '<label for="deg">Degree</label><input id="deg" role="combobox" aria-controls="menu" aria-expanded="false"><ul id="menu" role="listbox"></ul>';
+  const box = document.getElementById("deg"), menu = document.getElementById("menu");
+  const show = (open) => {
+    box.setAttribute("aria-expanded", String(open));
+    menu.replaceChildren(...(open ? ["High School", "Associates Level", "Bachelors Level Degree", "Masters Level"] : []).filter((text) => text.toLowerCase().includes(box.value.toLowerCase())).map((text) => {
+      const item = Object.assign(document.createElement("li"), { textContent: text });
+      item.setAttribute("role", "option");
+      item.onclick = () => { box.value = text; show(false); };
+      return item;
+    }));
+  };
+  box.oninput = () => show(true); box.onclick = () => show(true); box.onkeydown = (event) => { if (event.key === "Escape") show(false); };
+  let scan = engine.scan();
+  const typed = await engine.fill(scan.scanId, engine.plan(scan.fields, data(), { answers: [] }).fills, null);
+  check("typed list: the degree is found although your wording hides it", box.value === "Bachelors Level Degree", [box.value, typed]);
+
+  // An optional box that the page fills with something else must stop the queue from moving on.
+  stage.innerHTML = '<label for="zip">ZIP code</label><input id="zip"><label for="town">City</label><input id="town">';
+  document.getElementById("zip").addEventListener("change", () => { document.getElementById("town").value = "Elsewhere"; });
+  scan = engine.scan();
+  const filled = await engine.fill(scan.scanId, engine.plan(scan.fields, data({}, { profile: { postalCode: "62701", city: "Springfield" } }), { answers: [] }).fills, null);
+  check("a value the page changed is marked to look at", filled.some((item) => item.index === 1 && item.status === "review" && item.look), filled);
+
+  // Workday Yes/No buttons that say more than Yes.
+  stage.innerHTML = '<div id="radios"><label><input type="radio" name="w">Yes, I am authorized to work in the U.S.</label><label><input type="radio" name="w">No, I am not authorized to work in the U.S.</label></div>';
+  const radios = document.getElementById("radios");
+  JAH.questions.now.says = { value: true, facts: { workAuthorized: true, sponsorship: false } };
+  const chosen = await JAH.adapters.workday.findOption({ kind: "radio", container: radios, element: radios.querySelector("input") }, ["Yes", "Y"]);
+  JAH.questions.now.says = null;
+  check("Workday buttons with longer answers", chosen === "Yes, I am authorized to work in the U.S.", chosen);
+  stage.replaceChildren();
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+  lines.unshift(`${lines.length - failed} passed, ${failed} failed`, "");
+  document.title = lines[0];
+  document.getElementById("out").textContent = lines.join("\n");
+})().catch((error) => { document.title = "ERROR"; document.getElementById("out").textContent = "FAIL " + error.stack; });
+</script>
+</body>
+</html>
