@@ -1,0 +1,98 @@
+#start {
+  color: #fff;
+  font-weight: 600;
+  background: #1f5fa8;
+  border-color: #1f5fa8;
+}
+
+#start:disabled {
+  opacity: 0.6;
+}
+
+#links {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#summary {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+
+#list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#list li {
+  display: grid;
+  grid-template-columns: 9.5em 1fr auto;
+  gap: 4px 14px;
+  align-items: start;
+  padding: 12px 0 12px 12px;
+  border-top: 1px solid #e2e5e9;
+  border-left: 5px solid #aab2bd;
+}
+
+#list li.you {
+  border-left-color: #c79a1c;
+}
+
+#list li.ready {
+  border-left-color: #1f7a43;
+}
+
+#list li.submitted,
+#list li.done {
+  background: #eef7f1;
+  border-left-color: #1f7a43;
+}
+
+#list li.closed,
+#list li.done {
+  color: #55606e;
+}
+
+#list .questions {
+  display: grid;
+  grid-column: 2 / -1;
+  gap: 8px;
+  max-width: 42em;
+}
+
+#list .questions details {
+  color: #55606e;
+}
+
+#list .questions button {
+  justify-self: start;
+}
+
+#list .state {
+  font-weight: 600;
+}
+
+#list .about {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+#list .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  #list li {
+    grid-template-columns: 1fr;
+  }
+
+  #list .questions {
+    grid-column: 1;
+  }
+}
