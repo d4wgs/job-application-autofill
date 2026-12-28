@@ -45,12 +45,23 @@
         <label>Phone device type <input data-profile="phoneType" maxlength="500" autocomplete="off" placeholder="e.g. Mobile"></label>
         <label>Have you worked for this company before? <input data-profile="previouslyEmployed" maxlength="500" autocomplete="off" placeholder="e.g. No"></label>
       </div>
+      <h3>Common questions</h3>
+      <p>Asked by many employers in different words. One answer here works for all of them. Leave any empty to answer it yourself.</p>
+      <div class="grid">
+        <label>Are you bound by a non-compete or similar agreement? <input data-profile="nonCompete" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Do you have relatives working at this company? <input data-profile="relatives" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Are you willing to relocate? <input data-profile="relocate" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Can you work on site or hybrid? <input data-profile="onsite" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Are you willing to travel? <input data-profile="travel" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Do you want to opt out of AI in hiring? <input data-profile="aiOptOut" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>May they contact you about other jobs? <input data-profile="futureContact" maxlength="500" autocomplete="off" list="yes-no"></label>
+      </div>
       <p class="hint">"Worked for this company before" is left for you when the question names a
         company in your work experience below.</p>
-      <p class="hint">Never filled, even with a saved answer, so you always answer them
-        yourself: work authorization, visa sponsorship, salary, criminal history, date of birth,
-        disability, veteran status, gender, race and ethnicity. For any other question, add a
-        saved answer to a role profile below.</p>
+      <p class="hint">Never filled, even with a saved answer: salary, criminal history and date of
+        birth. Work authorization, sponsorship, disability, veteran status, gender, race and
+        ethnicity are filled only from Sensitive answers below. For any other question, add a saved
+        answer to a role profile.</p>
     </section>
 
     <section aria-labelledby="education-heading">
@@ -77,11 +88,12 @@
     <section aria-labelledby="languages-heading">
       <h2 id="languages-heading">Languages</h2>
       <p>Shared by all role profiles. On Workday, a Languages block is added and filled for each
-        one. Type each level exactly as the form shows it (for example Beginner, Intermediate or Fluent).</p>
+        one. Other wordings of a level are recognised ("5 - Fluent"). Comprehension and Overall may stay
+        empty: they use your other levels when those are all the same.</p>
       <div id="languages"></div>
       <button type="button" id="add-language">Add language</button>
       <datalist id="language-levels">
-        <option value="Beginner"></option><option value="Intermediate"></option><option value="Fluent"></option>
+        <option value="Beginner"></option><option value="Intermediate"></option><option value="Advanced"></option><option value="Fluent"></option><option value="Native"></option>
       </datalist>
     </section>
 
@@ -108,10 +120,24 @@
         <label>Pronouns <input data-sensitive="pronouns" maxlength="500" autocomplete="off" placeholder="e.g. He/Him"></label>
         <label>Willing to submit to a background check? <input data-sensitive="backgroundCheck" maxlength="500" autocomplete="off" list="yes-no"></label>
         <label>Willing to submit to a drug screen? <input data-sensitive="drugScreen" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>U.S. work authorization status <input data-sensitive="workStatus" maxlength="500" autocomplete="off" placeholder="e.g. U.S. Citizen"></label>
       </div>
       <datalist id="yes-no"><option value="Yes"></option><option value="No"></option></datalist>
       <label class="inline"><input type="checkbox" id="tick-consent"> Tick terms and conditions,
-        consent and "I certify" boxes for me (Workday). Marketing and text-message sign-ups are never ticked.</label>
+        consent and "I certify" boxes for me, and answer lists that ask you to confirm your answers are true. Marketing and text-message sign-ups are never ticked.</label>
+    </section>
+
+    <section aria-labelledby="login-heading">
+      <h2 id="login-heading">Job account login</h2>
+      <p>Used to fill Create Account and Sign In pages on Workday and other job sites. The extension fills the boxes;
+        you press the button. Leave it empty to do this yourself.</p>
+      <div class="grid">
+        <label>Email <input type="email" id="login-email" maxlength="500" autocomplete="off" placeholder="Empty: your profile email"></label>
+        <label>Password <input type="password" id="login-password" maxlength="500" autocomplete="new-password"></label>
+      </div>
+      <label class="inline"><input type="checkbox" id="login-show"> Show password</label>
+      <p class="warning">Stored on this computer without encryption, and never put in a backup file.
+        Use a password you use nowhere else, especially not for your email or bank.</p>
     </section>
 
     <section aria-labelledby="roles-heading">
@@ -159,6 +185,90 @@
           (ignoring capitals, spacing and punctuation).</p>
         <div id="answers"></div>
         <button type="button" id="add-answer">Add answer</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="review-heading">
+      <h2 id="review-heading">Job review preferences</h2>
+      <p>Optional. Used only to score a listing in the popup's Review job tab, never to fill a form.
+        Anything you leave empty is not scored.</p>
+      <div class="grid">
+        <label>Target job titles (one per line)
+          <textarea data-review="titles" rows="5" maxlength="5000" placeholder="Empty: the names of your role profiles are used"></textarea></label>
+        <label>Skills you have (one per line)
+          <textarea data-review="skills" rows="5" maxlength="5000" placeholder="e.g. Excel"></textarea></label>
+        <label>Places you accept (one per line)
+          <textarea data-review="places" rows="5" maxlength="5000" placeholder="e.g. Chicago, IL"></textarea></label>
+      </div>
+      <p id="review-skills-read" class="hint" hidden></p>
+      <details class="hint">
+        <summary>Skills the score knows</summary>
+        <p id="review-skill-names"></p>
+        <p>Any other skill you type is looked for in the listing exactly as you wrote it.</p>
+      </details>
+      <p class="hint">Places: a city with its state (Chicago, IL), a whole state (NJ), or United States for
+        anywhere in the country. Suburbs are not worked out, so add them or their state.</p>
+
+      <div class="grid">
+        <label>Years of experience, without internships <input data-review="yearsWithout" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.5"></label>
+        <label>Years of experience, with internships <input data-review="yearsWith" inputmode="decimal" autocomplete="off" placeholder="e.g. 2"></label>
+        <label>Lowest salary (US dollars a year) <input data-review="salaryMin" inputmode="numeric" autocomplete="off" placeholder="e.g. 50,000"></label>
+        <label>Target salary (US dollars a year) <input data-review="salaryTarget" inputmode="numeric" autocomplete="off" placeholder="e.g. 60,000"></label>
+      </div>
+      <p id="review-years-hint" class="hint"></p>
+
+      <fieldset>
+        <legend>Work arrangements you accept</legend>
+        <label class="inline"><input type="checkbox" data-review="onSite"> On-site</label>
+        <label class="inline"><input type="checkbox" data-review="hybrid"> Hybrid</label>
+        <label class="inline"><input type="checkbox" data-review="remote"> Remote</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Dealbreakers (any of these keeps the score at 20 or below)</legend>
+        <label class="inline"><input type="checkbox" data-review="stopCommission"> Pay is commission only</label>
+        <label class="inline"><input type="checkbox" data-review="stopArrangement"> A work arrangement you did not tick above</label>
+        <label class="inline"><input type="checkbox" data-review="stopPlace"> A place that is not on your list</label>
+        <label class="inline"><input type="checkbox" data-review="stopSalary"> The top of the pay range is below your lowest salary</label>
+        <label class="inline"><input type="checkbox" data-review="stopSponsorship"> No visa sponsorship</label>
+        <label class="inline"><input type="checkbox" data-review="stopClearance"> Asks for a security clearance</label>
+        <label class="inline"><input type="checkbox" data-review="stopLicence"> Asks for a licence or certificate (CPA, CFA, Series 7)</label>
+      </fieldset>
+    </section>
+
+    <section aria-labelledby="sheet-heading">
+      <h2 id="sheet-heading">Google Sheet</h2>
+      <p>Adds an application to your sheet's <strong>Tracker_RESET</strong> tab once the site confirms it was submitted.
+        Applications you remove, or close before submitting, are never added.</p>
+      <p id="sheet-status"></p>
+
+      <details id="sheet-setup">
+        <summary>Connect your sheet (about five minutes, once)</summary>
+        <ol>
+          <li>Click <strong>Copy script</strong> below. It holds a private key for your sheet, so don't share it.</li>
+          <li>Open your Google Sheet, then <strong>Extensions &gt; Apps Script</strong>. Delete what is there, paste, and press Ctrl+S.</li>
+          <li><strong>Deploy &gt; New deployment</strong>. Click the gear, choose <strong>Web app</strong>.
+            Execute as: <strong>Me</strong>. Who has access: <strong>Anyone</strong>. Click <strong>Deploy</strong>.</li>
+          <li>Click <strong>Authorize access</strong> and pick your account. Google warns that the app isn't verified, because
+            you made it yourself: <strong>Advanced &gt; Go to ... (unsafe)</strong>, then Allow. It asks for this one spreadsheet only.</li>
+          <li>Copy the <strong>Web app URL</strong>, paste it here and click <strong>Connect</strong>.</li>
+        </ol>
+        <p class="warning">"Anyone" means the address answers without a Google sign-in, which the extension needs. The script does
+          nothing without the private key, and can only add applications and read the dropdown choices.</p>
+        <button type="button" id="sheet-copy">Copy script</button>
+      </details>
+      <form id="sheet-form" class="row">
+        <label>Web app URL <input id="sheet-url" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec"></label>
+        <button type="submit">Connect</button>
+        <button type="button" id="sheet-off" hidden>Disconnect</button>
+      </form>
+
+      <div id="sheet-choices" hidden>
+        <h3>What goes in the sheet</h3>
+        <p class="hint">Role, company, date and posting link come from the application. Role Category is worked out from the title.
+          Fit comes from the job score (75 or more Strong, 50 to 74 Medium, below 50 Stretch) and stays empty when the listing can't be scored.
+          Referral, response, stage and interview columns are left to you.</p>
+        <div class="grid" id="sheet-selects"></div>
       </div>
     </section>
 
@@ -247,6 +357,9 @@
   <script src="../lib/backup.js"></script>
   <script src="../lib/tracker.js"></script>
   <script src="../lib/excel.js"></script>
+  <script src="../lib/skills.js"></script>
+  <script src="../lib/jobScore.js"></script>
+  <script src="../lib/sheet.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

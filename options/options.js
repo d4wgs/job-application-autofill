@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  const { storage, backup, tracker } = globalThis.JAH;
+  const { storage, backup, tracker, skills, jobScore, sheet } = globalThis.JAH;
   const $ = (id) => document.getElementById(id);
 
   let selectedRoleId = null;
@@ -65,12 +65,63 @@
       input.value = data.sensitive[input.dataset.sensitive];
     }
     $("tick-consent").checked = data.preferences.tickConsent;
+    const login = await storage.getLogin();
+    $("login-email").value = login.email;
+    $("login-password").value = login.password;
+    renderReviewPreferences(data);
     renderExperience(data);
     renderLanguages(data);
     await renderRoles(data);
     renderTracker(data);
     await renderExcelStatus(data);
+    await renderSheet(data);
   }
+
+  // ---------- Google Sheet ----------
+
+  async function renderSheet(existingData) {
+    const data = existingData || (await storage.getData());
+    const connection = await sheet.get();
+    const waiting = (await sheet.waiting()).length;
+    $("sheet-status").textContent = (connection.connected ? `Connected to "${connection.name}".` : "Not connected.") +
+      (waiting ? ` ${waiting} submitted ${waiting === 1 ? "application waits" : "applications wait"} to be added: open the application queue to send ${waiting === 1 ? "it" : "them"}.` : "");
+    $("sheet-setup").open = !connection.connected;
+    if (document.activeElement !== $("sheet-url")) $("sheet-url").value = connection.url;
+    $("sheet-off").hidden = !connection.connected;
+    $("sheet-choices").hidden = !connection.connected;
+    if (!connection.connected) return;
+
+    const picker = (label, choices, value, save) => {
+      const select = element("select", {}, element("option", { value: "", textContent: "Leave empty" }),
+        ...choices.map((text) => element("option", { value: text, textContent: text })));
+      select.value = choices.includes(value) ? value : "";
+      select.addEventListener("change", () => run(() => save(select.value), "Saved."));
+      return element("label", {}, label, select);
+    };
+    $("sheet-selects").replaceChildren(
+      picker("Source", connection.choices.source || [], connection.source, (source) => sheet.set({ source })),
+      ...data.roleProfiles.map((role) => picker(`Resume Version for "${role.name}"`, connection.choices.resume || [], connection.resumes[role.id],
+        async (name) => sheet.set({ resumes: { ...(await sheet.get()).resumes, [role.id]: name } })))
+    );
+  }
+
+  $("sheet-copy").addEventListener("click", () =>
+    run(async () => navigator.clipboard.writeText(sheet.script(await sheet.key())), "Script copied. Paste it into Apps Script.")
+  );
+  $("sheet-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    run(async () => {
+      showStatus("Checking your sheet...");
+      await sheet.connect($("sheet-url").value);
+      // The sheet replaces the Excel copy. It can be ticked again under Application tracker.
+      await storage.setExcelFile(false);
+      await render();
+      showStatus("Connected. The Excel copy is now off. Choose a resume version for each role profile below.");
+    });
+  });
+  $("sheet-off").addEventListener("click", () =>
+    run(async () => { await sheet.disconnect(); await renderSheet(); }, "Disconnected. Your sheet was not changed.")
+  );
 
   // ---------- tracker ----------
 
@@ -120,10 +171,10 @@
       })
     );
 
-    const edit = element("button", { type: "button", textContent: "Edit" });
+    const edit = element("button", { type: "button", textContent: "Edit", ariaLabel: `Edit ${company}, ${entry.jobTitle}` });
     edit.addEventListener("click", () => run(() => openEditor(entry.id)));
 
-    const remove = element("button", { type: "button", className: "danger", textContent: "Delete" });
+    const remove = element("button", { type: "button", className: "danger", textContent: "Delete", ariaLabel: `Delete ${company}, ${entry.jobTitle}` });
     remove.addEventListener("click", () => {
       const name = [entry.company, entry.jobTitle].filter(Boolean).join(", ");
       if (!confirm(`Delete the tracker entry for ${name}? This cannot be undone.`)) return;
@@ -356,7 +407,7 @@
   function languageCard(entry, index) {
     const save = (key, value) => run(() => storage.setLanguageField(entry.id, key, value), "Saved.");
     const textBox = (key, labelText, list) => {
-      const input = element("input", { type: "text", value: entry[key], maxLength: storage.LIMITS.field, autocomplete: "off" });
+      const input = element("input", { type: "text", value: entry[key] || "", maxLength: storage.LIMITS.field, autocomplete: "off" });
       if (list) input.setAttribute("list", list);
       input.addEventListener("input", () => save(key, input.value));
       return element("label", {}, labelText, input);
@@ -378,11 +429,44 @@
         textBox("language", "Language"),
         textBox("reading", "Reading", "language-levels"),
         textBox("speaking", "Speaking", "language-levels"),
-        textBox("writing", "Writing", "language-levels")
+        textBox("writing", "Writing", "language-levels"),
+        textBox("comprehension", "Comprehension (optional)", "language-levels"),
+        textBox("overall", "Overall (optional)", "language-levels")
       ),
       element("label", { className: "inline" }, fluent, " I am fluent in this language"),
       element("div", { className: "row" }, remove)
     );
+  }
+
+  // ---------- job review preferences ----------
+
+  function renderReviewPreferences(data) {
+    for (const input of document.querySelectorAll("[data-review]")) {
+      if (input.type === "checkbox") input.checked = data.review[input.dataset.review];
+      else input.value = data.review[input.dataset.review];
+      input.removeAttribute("aria-invalid");
+    }
+    $("review-skill-names").textContent = skills.names.join(", ");
+    renderSkillsRead();
+    renderYearsHint(data);
+  }
+
+  // Shows how the skills box was understood, so a typo is easy to notice.
+  function renderSkillsRead() {
+    const { known, own } = skills.readList(document.querySelector('[data-review="skills"]').value);
+    $("review-skills-read").hidden = !known.length && !own.length;
+    $("review-skills-read").textContent = [
+      known.length ? `Skills recognised: ${known.join(", ")}.` : "",
+      own.length ? `Looked for exactly as written: ${own.join(", ")}.` : "",
+    ].filter(Boolean).join(" ");
+  }
+
+  function renderYearsHint(data) {
+    const years = jobScore.yearsFromJobs(data.experience);
+    $("review-years-hint").textContent = years.with
+      ? `Your saved work dates add up to about ${years.without} years without internships and ${years.with} with them. ` +
+        "A job counts as an internship when its title says so, and part-time work counts in full, so enter the numbers you would give an employer."
+      : "The number without internships is used unless a listing says they count. When it does not say, both scores are shown.";
   }
 
   async function currentRole() {
@@ -532,7 +616,7 @@
 
   $("delete-all").addEventListener("click", () => {
     const ok = confirm(
-      "Delete ALL data: profile, education, role profiles, resumes, answers and tracker?\n\n" +
+      "Delete ALL data: profile, education, role profiles, resumes, answers, job account login, job review preferences and tracker?\n\n" +
         "This cannot be undone. Export a backup first if you might need it."
     );
     if (!ok) return;
@@ -548,9 +632,27 @@
       run(() => storage.setSensitiveField(input.dataset.sensitive, input.value), "Saved.")
     );
   }
+  for (const input of document.querySelectorAll("[data-review]")) {
+    const isBox = input.type === "checkbox";
+    input.addEventListener(isBox ? "change" : "input", () => {
+      if (input.dataset.review === "skills") renderSkillsRead();
+      run(async () => {
+        // Stays marked until the box holds something that was saved.
+        input.setAttribute("aria-invalid", "true");
+        await storage.setReviewField(input.dataset.review, isBox ? input.checked : input.value);
+        input.removeAttribute("aria-invalid");
+      }, "Saved.");
+    });
+  }
   $("tick-consent").addEventListener("change", () =>
     run(() => storage.setTickConsent($("tick-consent").checked), "Saved.")
   );
+  for (const key of ["email", "password"]) {
+    $(`login-${key}`).addEventListener("input", () => run(() => storage.setLoginField(key, $(`login-${key}`).value), "Saved."));
+  }
+  $("login-show").addEventListener("change", () => {
+    $("login-password").type = $("login-show").checked ? "text" : "password";
+  });
   $("add-language").addEventListener("click", () =>
     run(async () => {
       await storage.addLanguage();

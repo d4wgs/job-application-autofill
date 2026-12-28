@@ -198,6 +198,25 @@ label.inline {
   font-weight: 400;
 }
 
+[aria-invalid="true"] {
+  border-color: #a31616;
+  outline: 1px solid #a31616;
+}
+
+fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #d9dde3;
+  border-radius: 6px;
+}
+
+legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
 .excel-box {
   margin-bottom: 16px;
   padding: 10px 12px;
