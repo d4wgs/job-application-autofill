@@ -18,14 +18,14 @@
 
   const PAGE = '[data-automation-id="applyFlowPage"]';
   const FIELD = '[data-automation-id^="formField-"]';
-  const PLACEHOLDER = /^(select one|select|choose one)?$/i;
+  const PLACEHOLDER = /^[\s\-–—]*((please )?(select|choose)( one| an option| a value| an answer)?)?[\s.…*\-–—]*(required)?$/i;
 
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const sleep = (ms) => JAH.sleep(ms);
   const tidy = (text) => String(text || "").replace(/\s+/g, " ").trim();
   const norm = (text) => JAH.engine.normalize(text);
 
   async function waitFor(check, timeout = 3000) {
-    const end = Date.now() + timeout;
+    const end = Date.now() + JAH.patience(timeout);
     for (;;) {
       const found = check();
       if (found) return found;
@@ -54,7 +54,7 @@
     ).set;
 
   function type(element, value) {
-    element.focus();
+    JAH.focus(element);
     nativeSetter(element).call(element, value);
     element.dispatchEvent(new InputEvent("input", { bubbles: true, data: value, inputType: "insertText" }));
   }
@@ -81,16 +81,30 @@
   // "Work-Experience-2-panel" -> which repeated block a field sits in.
   function blockOf(container) {
     const panel = container.closest('[role="group"][aria-labelledby$="-panel"]');
-    if (!panel) return null;
+    if (!panel) return blockByName(container);
     const name = panel.getAttribute("aria-labelledby");
     const section = /^Work-Experience-/.test(name) ? "experience"
       : /^Education-/.test(name) ? "education"
       : /^Languages-/.test(name) ? "language" : "";
-    if (!section) return null;
+    if (!section) return blockByName(container);
     const siblings = [...pageOf(document).querySelectorAll('[role="group"][aria-labelledby$="-panel"]')].filter(
       (node) => node.getAttribute("aria-labelledby").startsWith(name.replace(/\d+-panel$/, ""))
     );
     return { section, index: siblings.indexOf(panel), panel };
+  }
+
+  // Employers name the block differently (one employer: "Language 1", not "Languages 1"), but the
+  // fields are always "language-54--...", with one number for each block.
+  const BLOCK = /^(workExperience|education|language)-\d+(?=--)/;
+  const blockName = (container) => BLOCK.exec(container.getAttribute("data-fkit-id") || container.querySelector("[id*=\"--\"]")?.id || "");
+  function blockByName(container) {
+    const found = blockName(container);
+    if (!found) return null;
+    const names = [...new Set([...pageOf(document).querySelectorAll(FIELD)].map(blockName).filter((one) => one && one[1] === found[1]).map((one) => one[0]))];
+    let panel = container;
+    const others = (node) => [...node.querySelectorAll(FIELD)].some((field) => blockName(field)?.[0] !== found[0]);
+    while (panel.parentElement && panel.parentElement !== pageOf(document) && !others(panel.parentElement)) panel = panel.parentElement;
+    return { section: found[1] === "workExperience" ? "experience" : found[1], index: names.indexOf(found[0]), panel };
   }
 
   // The part after "--" in data-fkit-id, e.g. "workExperience-5--jobTitle" -> "jobTitle".
@@ -110,9 +124,9 @@
   function languagePart(part, label) {
     if (part === "language") return "language";
     if (part === "native") return "fluent";
-    // Prudential: "Reading Proficiency" and so on. (Comprehension and Translation have no saved level.)
-    const word = norm(label).replace(/ proficiency$/, "");
-    return ["reading", "speaking", "writing"].find((name) => word === name) || "";
+    // Prudential: "Reading Proficiency". Another employer: Comprehension and Overall too.
+    const found = JAH.choices.languagePart(label);
+    return found === "language" ? "" : found;
   }
 
   function labelOf(container) {
@@ -180,6 +194,8 @@
     const box = field.element;
     return {
       month: box.querySelector('[data-automation-id="dateSectionMonth-input"]'),
+      day: box.querySelector('[data-automation-id="dateSectionDay-input"]'),
+      dayShown: box.querySelector('[data-automation-id="dateSectionDay-display"]'),
       year: box.querySelector('[data-automation-id="dateSectionYear-input"]'),
       monthShown: box.querySelector('[data-automation-id="dateSectionMonth-display"]'),
       yearShown: box.querySelector('[data-automation-id="dateSectionYear-display"]'),
@@ -252,8 +268,9 @@
     // This adapter can tick a single checkbox (used for consent boxes when you allow it).
     if (kind === "checkbox") field.canTick = true;
     if (kind === "date") {
-      const { month } = dateParts(field);
+      const { month, day } = dateParts(field);
       field.yearOnly = !month;
+      if (day) field.type = "date"; // a full date: only you can answer it
     }
     field.filled = isFilled(field);
     return field;
@@ -326,18 +343,29 @@
   const optionText = (option) => tidy(option.textContent);
 
   function pickExact(options, wanted) {
-    const targets = new Set(wanted.map(norm));
-    const matches = options.filter((option) => targets.has(norm(optionText(option))));
-    return matches.length === 1 ? matches[0] : null;
+    // Your own spelling first: a list may hold both "Bachelor of Science" and "Bachelor's Degree".
+    for (const target of wanted.map(norm)) {
+      const matches = options.filter((option) => norm(optionText(option)) === target);
+      if (matches.length) return matches.length === 1 ? matches[0] : null;
+    }
+    const texts = options.map(optionText);
+    return options[JAH.questions.choose(texts)] || options[JAH.choices.choose(texts)] || null;
   }
 
   async function dropdownChoice(field, wanted) {
-    const list = await openDropdown(field.element);
-    if (!list) return null;
-    const options = [...list.querySelectorAll('[role="option"]')].filter(
+    const list = (await openDropdown(field.element)) || (await openDropdown(refresh(field).element));
+    if (!list) throw Object.assign(new Error("The list did not open. Choose it yourself."), { review: true });
+    const read = () => [...(openList() || list).querySelectorAll('[role="option"]')].filter(
       (option) => option.getAttribute("aria-disabled") !== "true"
     );
-    const match = pickExact(options, wanted);
+    const options = read();
+    let match = pickExact(options, wanted);
+    // A long list may still be loading, and the better option may be in the part to come.
+    const isSure = match && wanted.some((text) => norm(text) === norm(optionText(match)));
+    if (!isSure && (await waitFor(() => read().length !== options.length, 1200))) {
+      await sleep(200);
+      match = pickExact(read(), wanted);
+    }
     const text = match ? optionText(match) : null;
     await closeLists(field.element);
     return text;
@@ -365,7 +393,7 @@
     const findLeaf = () => promptItems().find((item) => item.leaf && targets.has(norm(item.text)));
 
     input.click();
-    input.focus();
+    JAH.focus(input);
     await sleep(400);
 
     // 1. Search: seen live to work for School and "How did you hear about us?".
@@ -413,7 +441,7 @@
   // ---------- dates ----------
 
   async function fillDate(field, value) {
-    const [year, month] = value.split("-");
+    const [year, month, day] = value.split("-");
     const parts = dateParts(field);
     if (field.yearOnly) {
       type(parts.year, year);
@@ -424,17 +452,22 @@
     // month box straight away loses the month, so it is not blurred here.
     type(parts.month, month);
     await sleep(300);
+    if (parts.day && day) {
+      type(parts.day, day);
+      await sleep(300);
+    }
     type(parts.year, year);
     await sleep(100);
     leave(parts.year);
   }
 
   function dateMatches(field, value) {
-    const [year, month] = value.split("-");
-    const { monthShown, yearShown, month: monthBox, year: yearBox } = dateParts(field);
+    const [year, month, day] = value.split("-");
+    const { dayShown, day: dayBox, monthShown, yearShown, month: monthBox, year: yearBox } = dateParts(field);
     const shownYear = tidy(yearShown?.textContent) || yearBox?.value || "";
     if (shownYear !== year) return false;
     if (field.yearOnly) return true;
+    if (day && Number(tidy(dayShown?.textContent) || dayBox?.value || "") !== Number(day)) return false;
     const shownMonth = tidy(monthShown?.textContent) || monthBox?.value || "";
     return Number(shownMonth) === Number(month);
   }
@@ -444,6 +477,13 @@
   JAH.adapters.workday = {
     id: "workday",
     name: "Workday",
+
+    // For content/account.js and content/stage.js.
+    onWorkday,
+    write(element, value) {
+      type(element, value);
+      leave(element);
+    },
 
     matches(document, location) {
       return onWorkday(location) && Boolean(pageOf(document));
@@ -504,11 +544,34 @@
       if (field.kind === "radio") {
         const targets = wanted.map(norm);
         const byLabel = radios(field).filter((input) => targets.includes(norm(radioLabel(input))));
-        return byLabel.length === 1 ? radioLabel(byLabel[0]) : null;
+        if (byLabel.length) return byLabel.length === 1 ? radioLabel(byLabel[0]) : null;
+        // "Yes, I am authorized to work in the U.S."
+        const names = radios(field).map(radioLabel);
+        return names[JAH.questions.choose(names)] ?? null;
       }
       // Prompt lists are searched while filling, for any of the safe spellings.
       if (field.kind === "prompt") return wanted;
       return wanted[0];
+    },
+
+    // Opens a list only to read its options, for a question the queue page asks you.
+    async readChoices(field) {
+      refresh(field);
+      if (field.kind === "dropdown") {
+        const list = await openDropdown(field.element);
+        if (!list) return [];
+        await sleep(400);
+        const texts = [...(openList() || list).querySelectorAll('[role="option"]')]
+          .filter((option) => option.getAttribute("aria-disabled") !== "true").map(optionText);
+        await closeLists(field.element);
+        return texts;
+      }
+      if (field.kind !== "prompt") return [];
+      field.element.click();
+      await waitFor(() => promptItems().length, 2000);
+      const items = promptItems();
+      await closeLists(field.element);
+      return items.every((item) => item.leaf) ? items.map((item) => item.text) : [];
     },
 
     async fill(field, value) {
@@ -516,7 +579,11 @@
       switch (field.kind) {
         case "dropdown": {
           const list = await openDropdown(field.element);
-          const option = list && pickExact([...list.querySelectorAll('[role="option"]')], [value]);
+          // Exactly the option found before, once the list has loaded that far again.
+          const option = list && (await waitFor(() => {
+            const same = [...(openList() || list).querySelectorAll('[role="option"]')].filter((item) => norm(optionText(item)) === norm(value));
+            return same.length === 1 ? same[0] : null;
+          }, 1500));
           if (!option) {
             if (list) await closeLists(field.element);
             throw new Error("The option disappeared.");
@@ -593,7 +660,9 @@
       if (block.section === "education") {
         const school = [...block.panel.querySelectorAll('[data-fkit-id$="--school"] [data-automation-id="selectedItemList"] li')]
           .map((li) => tidy(li.textContent));
-        return !school.length || school.some((text) => norm(text) === norm(guard.school || ""));
+        // "Sample University-North Campus" is still "Sample University".
+        const saved = norm(guard.school || "");
+        return !school.length || school.some((text) => norm(text) === saved || (saved && (norm(text).startsWith(saved + " ") || saved.startsWith(norm(text) + " "))));
       }
       return true;
     },
@@ -608,11 +677,13 @@
       const sections = {};
       let added = 0;
       for (const [name, [headingId, max]] of Object.entries(wanted)) {
-        const heading = document.getElementById(headingId);
+        const heading = document.getElementById(headingId) || (name === "languages" &&
+          [...page.querySelectorAll('[id$="-section"]')].find((node) => /^languages?( skills| proficiency)?$/i.test(tidy(node.textContent))));
         const section = heading && page.contains(heading) ? heading.closest('[role="group"]') : null;
         const target = Math.min(counts[name] || 0, max);
         if (!section || !target) continue;
-        const blocks = () => section.querySelectorAll('[role="group"][aria-labelledby$="-panel"]').length;
+        const blocks = () => Math.max(section.querySelectorAll('[role="group"][aria-labelledby$="-panel"]').length,
+          new Set([...section.querySelectorAll(FIELD)].map((node) => blockName(node)?.[0]).filter(Boolean)).size);
         let count = 0;
         while (blocks() < target) {
           const buttons = [...section.querySelectorAll('[data-automation-id="add-button"]')].filter(

@@ -80,7 +80,7 @@
     for (;;) {
       const found = check();
       if (found || Date.now() > end) return found;
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await JAH.sleep(100);
     }
   }
 
@@ -97,7 +97,7 @@
       return hits.length === 1 ? hits[0] : null;
     };
 
-    input.focus({ preventScroll: true });
+    JAH.focus(input);
     press("ArrowDown", 40);
     await waitFor(() => rows().length);
 
@@ -108,6 +108,7 @@
       const before = menu.scrollTop;
       menu.scrollTop += menu.clientHeight || 200;
       if (menu.scrollTop === before) break;
+      menu.dispatchEvent(new Event("scroll")); // hidden tabs do not report scrolling, so rows would not be drawn
       match = await waitFor(row, 150);
     }
     if (match) JAH.controls.press(match);
