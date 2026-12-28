@@ -64,11 +64,35 @@ When a description is a bullet list (lines starting with •, -, *, or 1.), a li
 not start with a bullet is joined to the bullet above it before filling, so each bullet
 arrives as one line. Text without bullets is filled exactly as typed.
 
+## Common questions
+
+Many employers ask the same things in different words: non-compete agreements, relatives who work
+there, relocating, working on site, travel, opting out of AI in hiring, and being contacted about
+other jobs. Answer each once under **Common questions** in settings and it is used whatever the
+wording or company name. An empty one is left for you.
+
+### Questions worded the other way round
+
+Yes/No questions, sensitive ones included, are read for what they really ask. If your answer to
+"Are you authorized to work in the US?" is Yes, then "Are you **not** authorized to work in the
+US?" gets No, and so do "unable to", "ineligible", "under 18" and "is there any reason you cannot".
+"Authorized to work without sponsorship?" uses both of your answers. A question that asks for more
+than you saved ("travel 75% of the time") is answered only when your answer still settles it: a No to
+travel is a No to 75%, a Yes is not enough. Your role profiles' saved answers work the same way for a question that
+differs only by a "not".
+
+Left for you, with the reason: two questions in one, a condition ("but", "unless", "if yes"), a
+double negative, "Aren't you...?", another country, and details your answers do not cover. An option
+such as "Yes, but I will require sponsorship" is never picked for a plain Yes.
+
 ## Languages
 
 Under **Languages** in settings, add each language with its Reading, Speaking and Writing
 levels (type them as the form shows them, e.g. Fluent) and tick "I am fluent" if it applies.
-They are shared by all role profiles. On Workday, a Languages block is added for each saved
+They are shared by all role profiles. Comprehension and Overall are optional: left empty, they use
+your other three levels when those are all the same. Lists word levels and degrees differently
+("5 - Fluent", "Bachelors Degree", "BA/BS"), so the option that means the same is chosen, never one that
+claims more than you saved. If none fits, the result names what the list offers. On Workday, a Languages block is added for each saved
 language (Add / Add Another is clicked) and filled. An empty Education section also gets one
 block for your saved school.
 
@@ -77,9 +101,10 @@ block for your saved school.
 By default the extension leaves sensitive questions for you. Under **Sensitive answers** you
 can save one answer each for: work authorization, identity/work-authorization verification,
 visa sponsorship, 18 or older, Armed Forces service, veteran status, race/ethnicity,
-Hispanic or Latino, gender and disability. Wordings your answer may not fit are left for you:
-"authorized to work **without** sponsorship?", "are you **under** 18?", and whether you can do
-the job with an accommodation. A question is answered only when its box has an
+Hispanic or Latino, gender, disability, and your U.S. work authorization status (for lists that
+ask for "U.S. Citizen" and the like instead of Yes or No). Reversed wordings get the opposite answer
+(see Common questions above). Wordings your answer may not fit, such as whether you can do
+the job with an accommodation, are left for you. A question is answered only when its box has an
 answer; type it as the form's option reads (capital letters do not matter). For a race
 checkbox list ("select all that apply"), type the choice without "(United States of America)",
 and separate several with ";". If any choice is not on the list, nothing is ticked. These answers apply to every role profile
@@ -88,7 +113,8 @@ and are never taken from role-profile saved answers. Filled ones are marked
 are always left for you.
 
 **Tick terms and consent boxes** (a switch, off by default) lets the Workday filler tick terms
-and conditions, consent and "I certify" checkboxes. Marketing and text-message sign-ups are
+and conditions, consent and "I certify" checkboxes. It also answers lists that ask you to confirm
+your answers are accurate. Consent to background checks, recording or AI is left for you. Marketing and text-message sign-ups are
 never ticked. Turning it on means agreeing to terms you may not have read: each ticked box is
 listed in the results so you can read it before you submit.
 
@@ -115,12 +141,60 @@ listed in the results so you can read it before you submit.
 
 **Duplicate** copies a profile with its resume and answers, so you can adjust the copy.
 
+## Review a job before applying
+
+1. Open the job's own page (not a search page, not the application form).
+2. Click the extension icon (it opens on **Review job**) and click **Review this listing**.
+
+It shows the title, company, location, work arrangement, salary and years of experience,
+then warnings (no visa sponsorship, a licence, a graduation window, commission-only pay,
+a closed listing) and the required and preferred qualifications. It also says whether the
+listing counts internships as experience.
+
+### The score
+
+Fill in **Job review preferences** in settings to get a score from 1 to 100. 75 or more is
+"Worth applying", 50 to 74 "Maybe", below 50 "Probably skip".
+
+| Part | Points | How it is judged |
+| --- | --- | --- |
+| Experience | 35 | Years required against yours: full points if you meet it (or are within three months), 80% up to one year short, 40% up to two, 10% beyond |
+| Skills | 35 | Share of the listing's recognised skills you have; required ones count double. Weighs less when fewer than four are recognised |
+| Salary | 15 | Middle of the range: half at your lowest, full at your target, 30% if only the upper part reaches your lowest, nothing if even the top is below it |
+| Location | 10 | Both the place and the work arrangement must suit you |
+| Role | 5 | How closely the title matches one of your target titles |
+
+The weights suit listings you have already filtered by seniority and work arrangement, and whose
+titles you picked yourself.
+
+- A listing that asks for over two years more than you have stays **below 50**.
+- A part the listing or your settings do not cover is left out and the rest is scaled up, so
+  missing information never lowers the score. The popup says how many parts were used.
+- There is no score with fewer than two parts, or without experience or skills.
+- A **dealbreaker** you ticked keeps the score at 20 or below and is named at the top.
+- When a listing does not say whether internships count, the score leaves them out, and the
+  score with them is shown beside it.
+- The score matches words, not meaning. A "Senior" title, for example, only costs points when
+  the listing gives its required years. Weights are at the top of `lib/jobScore.js`; skills are in
+  `lib/skills.js`.
+- Preferences are saved apart from your profile, never put in a form, and included in backups.
+  Each review is scored again with your current preferences when the popup opens.
+
+### Reading the facts
+
+- **Not listed** means the listing does not say, or its wording was unclear. Nothing is guessed.
+- **Where this came from** shows the sentence behind each fact.
+- Hourly pay is shown as listed, with a yearly estimate (hours x 2,080).
+- It only reads: nothing on the page is clicked, typed or scrolled, and nothing is sent anywhere.
+- The review stays with the tab, so it is still there when you reopen the popup, until the
+  page shows a different job.
+
 ## Autofill a page
 
 1. Open the application page.
-2. Click the extension icon and pick a role profile.
+2. Click the extension icon, open the **Autofill** tab and pick a role profile.
 3. Click **Autofill this page**. Nothing is filled before this click.
-4. Click the icon again at any time to see the results for that page.
+4. Click the icon again at any time to see the results: on a page you filled, it opens on **Autofill**.
 5. Check every field yourself, then submit yourself. The extension never submits.
 
 | Result | Meaning |
@@ -139,12 +213,84 @@ box holding only a dial code such as "+1" counts as empty and gets your number.
 
 Old results are removed when the page reloads or its address changes.
 
+### Fill several applications at once
+
+1. Click the extension icon, then **Fill several applications**. A full page opens; keep it open.
+2. Paste job links, one per line (20 at most), pick a role profile and click **Add to queue**.
+   The first time, Chrome asks for access to those sites.
+3. Each link opens in its own tab and fills at the same time as the others (2, 4 or 6 at once).
+   The list shows which ones need you, and so does the number on the extension icon.
+4. A step with nothing left to answer is moved on for you (Apply, Next, Save and Continue), up to
+   the last page. When something is missing, the list asks you a short version of the question,
+   with the page's own choices. Your answer goes into the form and the application carries on.
+5. Check each application marked **Ready to submit**, then submit it yourself.
+
+| State | Meaning |
+| --- | --- |
+| Needs you | A question, a login or a page it could not handle |
+| Ready to submit | The last page, or a one-page form with everything required filled |
+| Submitted | The site showed its confirmation, or said you had already applied |
+| Submitted and closed | The same, and you closed the tab |
+| Tab closed | Closed before a confirmation was seen |
+
+- **What is saved:** an answer to a new question is saved, and other applications waiting for it
+  carry on too. One marked "Used for this application only" is not saved.
+- **Only in the tab:** salary, criminal history, date of birth, terms, files and sensitive
+  questions without a preset are never asked in the list. **Go to tab** scrolls to the first one.
+- **Skip this step for now** tries the page's Next button without the answer. It works only if the
+  site allows it. **Come back later** sets an application aside without holding up the others.
+- Things to come back to (skipped answers, values that differ from your profile) do not stop a step.
+  They are named under the application before you submit.
+- Add more links at any time. They join the end of the list; nothing already there changes.
+- When a page refuses a phone number, ZIP code or web address, its other usual formats are tried once.
+
+- Works with any employer or hiring site. Workday, Lever and Ashby links go straight to the
+  form. On other sites it presses a clear **Apply** button; when it cannot find one, press it
+  yourself. The form then fills by itself, also when it opens in a new tab.
+- Paste the employer's own link. LinkedIn, Handshake, Runway and other job boards are skipped.
+- If an application moves to a site Chrome has not allowed yet, click **Allow access** in the
+  list. That allows every https site, but the queue only works in tabs it opened. You can take
+  it back on the extension's page in Chrome, under Site access.
+- It never presses Submit, an Apply button once the form was filled, or a Next button beside words
+  saying that going on submits or agrees to something. Create Account and Sign In are pressed only
+  while "Create accounts and sign in for me" is on (it is, unless you switch it off). To press Apply
+  and Next yourself too, switch off "Press Apply and Next for me". Answers on steps it moves past are not checked
+  by you, so use the last page to read them all.
+- Refreshing or reopening the queue page keeps the list until Chrome closes. A step already
+  filled is not filled again unless you reload its tab or click **Fill again**.
+- Tabs stay in the background unless you switch on "open an application as soon as it needs
+  something I can't answer here".
+
+### Job accounts (Create Account and Sign In)
+
+Save one email and password under **Job account login** in settings. The queue fills them when
+an application asks and presses the button, or click **Fill account form** in the popup and press
+it yourself.
+
+- The queue makes one account per application at most, then signs in with it. When the site says
+  the account exists, it signs in instead; when the login is refused, it tries Create Account once.
+- It stops for you at a robot check, an email to confirm, terms you have not allowed, or any other
+  message from the site.
+- It remembers which sites it made or used an account on (the address only, on this computer), to
+  try Sign In first there.
+
+- Works on Workday and on other sites with a clear sign-in or create-account form. It also fills
+  your name and phone there, and pages that ask for your email first.
+- On a site it does not know, the queue waits until you check the address and click **Fill my login**.
+- Never filled: pages without `https`, Google, Microsoft, LinkedIn and similar logins, forms
+  from another website inside the page, change-password forms, and one-time codes.
+- The password is stored on this computer **without encryption**, like your other data. It is
+  never put in a backup file, so type it again after moving to another computer.
+- If one employer's site leaks a password you use everywhere, every account with it is exposed.
+  Use one you use nowhere else. Chrome's own "Suggest strong password" is safer.
+- The terms box is ticked only if "Tick terms and conditions" is on in settings.
+
 ### Workday (main filler)
 
 Workday applications (`*.myworkdayjobs.com`) are detected automatically and the popup says
 "Used: Workday". Workday shows one step at a time, so click **Autofill this page** again on
-each step (My Information, My Experience, Application Questions). The extension never
-clicks Save and Continue.
+each step (My Information, My Experience, Application Questions). The popup never
+clicks Save and Continue; only the application queue does.
 
 | Workday field | What happens |
 | --- | --- |
@@ -183,7 +329,7 @@ most application forms are handled without site-specific code:
 | --- | --- | --- |
 | Plain text box | everywhere | Typed in |
 | Dropdown list (`<select>`) | everywhere | The matching option is chosen |
-| Box that suggests as you type | Oracle (Country, ZIP, address), Greenhouse, Ashby | Your value is typed and the matching suggestion picked. For a list (country, state, school, degree) the option must match exactly, or the box is cleared and left for you. For free text (address, ZIP, city, location, company) what you typed stays if no suggestion fits |
+| Box that suggests as you type | Oracle (Country, ZIP, address), Greenhouse, Ashby | Your value is typed and the matching suggestion picked. For a list (country, state, school) the option must match exactly, or the box is cleared and left for you; a degree may be worded differently if it means the same. For free text (address, ZIP, city, location, company) what you typed stays if no suggestion fits |
 | Button that opens a list | SmartRecruiters | Opened, and the matching option clicked |
 | Radio buttons, also drawn ones | Lever, Workable | The matching answer is clicked |
 | Yes / No buttons | Ashby | The matching button is clicked |
@@ -209,7 +355,8 @@ wordings of the same answer, for example "I am not a protected veteran" also pic
 Protected Veteran", "Yes, I am Hispanic or Latino" ticks a single "I am Hispanic or Latino"
 box, and "I don't wish to answer" picks "Decline to Self-Identify". Nothing else is guessed.
 
-The extension still never clicks Submit, Next, Continue, Save, Apply, Back or Delete.
+The popup never clicks Submit, Next, Continue, Save, Apply, Back or Delete. Only the application
+queue presses Apply, Next, Create Account and Sign In, and nothing ever presses Submit.
 Oracle was not tested on a live posting; the Oracle-style boxes were tested on a stand-in
 page (`test/widgets.html`). After filling, check every field.
 
@@ -255,6 +402,41 @@ query string. Run it on each site you apply through, then give the files to your
 assistant: each new pattern becomes a stand-in in `test/widgets.html` and a handler in
 `content/controls.js`, which then works on every site that uses it.
 
+## Google Sheet
+
+Adds submitted applications to your own sheet's **Tracker_RESET** tab. The application queue adds
+one once the site confirms it was submitted. Ones you remove, or close before submitting, are not
+added. If you pressed Submit and closed the tab before a confirmation was seen, the list offers
+**I submitted it: add to my sheet**. For an application filled from the popup, click
+**I submitted this: add to Google Sheet** after you submit.
+
+**Set up** (once), under **Google Sheet** in settings:
+
+1. Click **Copy script**. It holds a private key for your sheet, so don't share it.
+2. In your sheet, open **Extensions > Apps Script**, delete what is there, paste and save.
+3. **Deploy > New deployment**, type **Web app**. Execute as **Me**, access **Anyone**.
+4. Authorize it. Google warns that the app isn't verified, because you made it yourself.
+5. Paste the **Web app URL** into settings and click **Connect**.
+
+"Anyone" means the address answers without a Google sign-in. Without the private key the script
+does nothing; with it, it can only add applications and read the dropdown choices.
+
+**Columns**, found by their headings in row 1 (**Role**, **Company Name** and **Apply Date** are
+required). Role, company, date and **Posting Link** come from the application. **Role Category**
+is worked out from the title by fixed rules. **Fit** comes from the job score (75 or more Strong,
+50 to 74 Medium, below 50 Stretch) and is empty when the listing can't be scored. You choose
+**Source**, and a **Resume Version** for each role profile, in settings. Only empty cells are
+written; a value a dropdown doesn't offer is left out. The **Days Outstanding** formula is copied
+down. Other columns (referral, response, stage, interviews) are left alone.
+
+- **Duplicates:** nothing is added for a posting link already in the sheet, or for the same role
+  and company with no link and a date. Without a date, that row's empty cells are filled.
+- **Offline:** a row that can't be sent is kept. It is retried when you open the queue page, or
+  with **Try the sheet again** there.
+- **Disconnect** in settings. Your sheet is not changed. The connection is never in a backup.
+- **When the script changes** (after an update), copy and paste it again, then
+  **Deploy > Manage deployments**, edit, and pick **New version**.
+
 ## Track your applications
 
 1. On a job page, click the extension icon, then **Save to tracker**. That one click saves
@@ -293,6 +475,7 @@ are first, the header row stays in place as you scroll, and each column has a fi
   the entry from Chrome's download list to keep it tidy.
 - Turn it off in settings under **Application tracker**. **Delete all data** leaves the file
   as it is. The file is not encrypted and lists your answers, so keep it private.
+- Connecting a Google Sheet turns the Excel copy off; you can tick it again.
 
 The entry also records the role profile, resume file name and **answers used**: the saved
 answers the extension filled on that page. They are a copy taken at that moment, so
@@ -363,6 +546,9 @@ python -m http.server 8001 --bind 127.0.0.1
 ```
 
 Open <http://localhost:8001/test/regressions.html>. The last line should say **0 failed**.
+Do the same with <http://localhost:8001/test/review-cases.html>, which checks the Review job
+tab against wording examples and 11 saved public listings (`test/fixtures/listings/`), and with
+<http://localhost:8001/test/score-cases.html>, which checks the score, its preferences and their backup.
 
 ### Settings, by hand
 
@@ -450,7 +636,7 @@ is a short real example.
 3. Save a few real forms as fixtures first, and build from them, not from memory.
 4. Make `matches(document, location)` return `true` only on that platform.
 5. Change only what differs in `findFields`, `fill`, `verify` or `getJobInfo`.
-6. Add the file to `CONTENT_FILES` in `popup/popup.js`, before `content/engine.js`.
+6. Add the file to `CONTENT_FILES` in `lib/filler.js`, before `content/engine.js`.
 7. If the platform embeds forms in other sites, add its address to
    `host_permissions` in `manifest.json`.
 8. Test it on real postings without submitting before relying on it.
@@ -464,13 +650,26 @@ is a short real example.
 | `lib/backup.js` | Export, import and checking of backup files |
 | `lib/tracker.js` | Turns tracker entries into a safe CSV file |
 | `lib/excel.js` | Builds the tracker's `.xlsx` file and writes it to Downloads |
+| `lib/sheet.js` | Adds submitted applications to your Google Sheet; holds the script you paste into it |
 | `lib/fieldMap.js` | Label synonyms and the never-fill and sensitive word lists |
+| `lib/questions.js` | Works out what a Yes/No question really asks, however it is worded |
+| `lib/choices.js` | Matches your degree and language levels to a list that words them differently |
+| `lib/jobReview.js` | Turns a listing's text into facts (years, salary, arrangement, warnings) |
+| `lib/jobScore.js` | Scores those facts against your job review preferences, with reasons |
+| `lib/skills.js` | Skills the score knows, and other ways listings write them |
+| `content/jobReader.js` | Reads the job listing on the page, for the Review job tab |
 | `content/engine.js` | Matching, safety decisions, filling and checking |
 | `content/dom.js` | Reads labels and finds every field on a page |
 | `content/audit.js` | The read-only Field audit report |
 | `content/controls.js` | How to fill and check each kind of field (lists, suggestion boxes, radios, Yes/No buttons, rich editors) on any site |
 | `content/adapters/` | Platform-specific behaviour (`workday.js`, `greenhouse.js`, `paylocity.js`, `generic.js`) |
 | `popup/` | The window behind the toolbar icon |
+| `queue/` | The full-page application queue |
+| `lib/filler.js` | Runs the filler in a tab, for the popup and the queue |
+| `lib/queueLinks.js` | Reads the links you paste into the queue |
+| `content/account.js` | Fills Create Account and Sign In boxes, on any site |
+| `content/advance.js` | Presses Apply, Next, Create Account and Sign In for the queue |
+| `content/stage.js` | Tells the queue which step a tab is on |
 | `options/` | The settings page |
 | `test/` | Mock form, fake data, saved Greenhouse forms and tests |
 
@@ -483,13 +682,21 @@ is a short real example.
 | `activeTab`, `scripting` | Fill the page you are on, only when you click |
 | `downloads` | Write the tracker's Excel file to `Downloads\Job Applications` (Chrome lists this as "Manage your downloads") |
 | `https://*.greenhouse.io/*` | Reach Greenhouse forms embedded in employer sites |
+| Optional: the job sites you queue | Fill the tabs the application queue opens. Chrome asks the first time for each site |
 
-The extension's own code makes no network requests, and its content security policy
-(`connect-src 'none'`) makes Chrome block them on the extension's pages. The websites
-you fill can still send what is in their forms, sometimes before you press Submit.
+The extension's only network requests go to your own script address on `script.google.com`
+(which answers from `script.googleusercontent.com`), and only after you connect a Google Sheet.
+They carry your private key and, for each application, role, company, category, date, source,
+fit, resume version name and posting link. The content security policy makes Chrome block every
+other address on the extension's pages. The websites you fill can still send what is in their
+forms, sometimes before you press Submit.
 
 ## Known limitations
 
+- **Review job** was checked on 6 Greenhouse and 5 Workday listings. Other sites work only when
+  they have a `JobPosting` block or clear job text, and were tested on hand-made pages. It
+  matches words, not meaning, so unusual wording can be missed. On Workday the company can be
+  a legal name, such as "Fidelity Service Company, Inc."
 - Greenhouse was tested on 6 real postings from different employers (one embedded) with
   fake data, **without attaching a resume**. Resume upload is tested only on saved forms.
 - On Greenhouse, list boxes (Country, School, Degree, Discipline, yes/no questions) are
@@ -505,13 +712,22 @@ you fill can still send what is in their forms, sometimes before you press Submi
 - The tracker reads company and title on Greenhouse and Workday, and elsewhere only from a
   schema.org `JobPosting` block. That block reader was tested on hand-made pages, not on live
   sites; where a site has no such block, you type the details.
-- The tracker does not know whether you submitted; you set each status yourself.
+- The tracker does not know whether you submitted; you set each status yourself. This is separate
+  from the Google Sheet, which the queue updates on a confirmation.
+- The Google Sheet link was tested against a made-up sheet, not yet a real one.
 - The Excel file was checked in Excel 16 on this computer with fake data. It can't be
   updated while Excel has it open.
-- Never filled: date pickers outside Workday, lists that take several choices, passwords,
+- **Accounts outside Workday**: the forms of SuccessFactors, ADP and Taleo were read live and
+  tested as copies. Other sites (iCIMS, Oracle, UKG and more) use the same general rules, untested.
+- **The application queue** was tested on made-up pages, not on real applications, including pressing
+  Next and recognising a confirmation. An unusual confirmation page may not show as Submitted.
+- Never filled: date pickers outside Workday, lists that take several choices, passwords (except
+  your saved login on account forms),
   ID and payment details, sensitive questions without a Sensitive answer, consent boxes
   (unless the switch is on; tested on Workday), marketing sign-ups, and file boxes other
   than a clearly labeled resume box.
+- Questions are read with word rules, checked on about 240 wordings written for that test. A new wording
+  can still be left for you or, rarely, be misread.
 - The sensitive-question check works from word lists. Unusual wording can slip through,
   and some harmless questions are held back. Only saved answers and profile values can
   ever be entered, so always check the form before submitting.
@@ -519,7 +735,7 @@ you fill can still send what is in their forms, sometimes before you press Submi
 - Fields inside closed "shadow DOM" components are not detected (open ones are).
 - Fields that appear after you click Autofill need another click.
 - A multi-step form that changes without changing its address may still show old results.
-- Graduation date fills only into month pickers.
+- Graduation date fills only into month pickers and MM/YYYY boxes.
 - Data is stored unencrypted on this computer. Anyone using your Windows account can read it.
 - Data does not sync between computers or Chrome profiles. Use export and import.
 - Editing the same item in two visible settings windows at once can leave one showing
