@@ -25,12 +25,12 @@
 
   const JAH = (globalThis.JAH = globalThis.JAH || {});
 
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const sleep = (ms) => JAH.sleep(ms);
   const tidy = (text) => String(text || "").replace(/\s+/g, " ").trim();
   const norm = (text) => JAH.engine.normalize(text);
 
   async function waitFor(check, timeout = 2500) {
-    const end = Date.now() + timeout;
+    const end = Date.now() + JAH.patience(timeout);
     for (;;) {
       const found = check();
       if (found) return found;
@@ -73,6 +73,11 @@
   // options usually cancel mousedown so the text box keeps focus and the list stays open.
   function press(element) {
     if (!safeToPress(element)) throw new Error("Refused to press a button that may submit or navigate.");
+    click(element);
+  }
+
+  // The click itself, without the check. Only press() above and content/advance.js use it.
+  function click(element) {
     element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     const box = element.getBoundingClientRect();
     const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
@@ -92,7 +97,7 @@
     const mouseDown = pointerDown && target.dispatchEvent(new MouseEvent("mousedown", down));
     if (mouseDown) {
       const focusable = target.closest(FOCUSABLE) || (element.matches(FOCUSABLE) ? element : null);
-      if (focusable && typeof focusable.focus === "function") focusable.focus({ preventScroll: true });
+      if (focusable) JAH.focus(focusable);
     }
     target.dispatchEvent(new PointerEvent("pointerup", pointer({ ...base, detail: 1 })));
     target.dispatchEvent(new MouseEvent("mouseup", { ...base, detail: 1 }));
@@ -125,7 +130,7 @@
 
   // Types into a box the way a keyboard would, so search-as-you-type lists react.
   function typeText(input, text) {
-    if (typeof input.focus === "function") input.focus({ preventScroll: true });
+    JAH.focus(input);
     nativeSetter(input).call(input, text);
     input.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, data: text, inputType: "insertText" }));
     const last = text.slice(-1);
@@ -301,11 +306,16 @@
       const same = pick((text) => text === target);
       if (same) return same;
     }
+    const meant = JAH.choices.choose(items.map((item) => item.text));
+    if (meant >= 0) return items[meant];
     if (exact) {
       return pick((text, target, item) =>
         norm(String(item.text).replace(/\s*\([^()]*\)\s*$/, "")) === target ||
         text === `${target} degree` || targets.some((other) => other !== target && text === `${target} ${other}`));
     }
+    // "Yes, I am authorized" for Yes, but not "Yes, but I will need sponsorship".
+    if (JAH.questions.now.says) return items[JAH.questions.choose(items.map((item) => item.text))] || null;
+    if (targets.some((target) => /^(yes|no)$/.test(target)) && items.some((item) => !JAH.questions.allows(item.text))) return null;
     // "Springfield" alone must not pick Springfield, Missouri when you saved Springfield, IL.
     const among = loose ? targets.filter((target) => !targets.some((other) => other.startsWith(target + " "))) : targets;
     return (
@@ -393,7 +403,7 @@
   }
 
   // Also "–Select–" (BambooHR).
-  const PLACEHOLDER = /^[\s\-–—.]*(select|choose|please (select|choose)|select one|select an option|make a selection|start typing|type to search|search)\b|^[\s\-–—.]*$/i;
+  const PLACEHOLDER = /^[\s\-–—.]*(select|choose|please (select|choose)|select one|select an option|make a selection|no selection|start typing|type to search|search)\b|^[\s\-–—.]*$/i;
 
   function comboFilled(field) {
     const input = comboInput(field);
@@ -438,6 +448,16 @@
         match = options && matchOption(options, choices, false, field.exact);
         if (match) break;
       }
+      // Your wording may hide the right option ("Bachelor of Science" hides "Bachelor's Degree"): read the whole list.
+      if (!match) {
+        typeText(input, "");
+        await sleep(300);
+        const all = await waitFor(() => (items().length ? items() : null), 1200);
+        if (all) {
+          options = all;
+          match = matchOption(all, choices, false, field.exact);
+        }
+      }
     }
 
     if (match) {
@@ -452,7 +472,7 @@
       // Some lists only take the keyboard: move to the option and press Enter.
       const keys = input || field.element;
       if (!committed() && match.node.isConnected && JAH.dom.isVisible(match.node)) {
-        if (typeof keys.focus === "function") keys.focus({ preventScroll: true });
+        JAH.focus(keys);
         const position = options.findIndex((item) => item.node === match.node);
         for (let step = 0; step <= Math.max(position, 0) + 60 && !onOption(keys, match.node); step += 1) {
           key(keys, "ArrowDown", "ArrowDown", 40);
@@ -493,6 +513,19 @@
     const error = new Error(options ? "No option in this list matches your saved value. Choose it yourself." : "The list did not open. Choose it yourself.");
     error.review = true;
     throw error;
+  }
+
+  // Opens a list only to read its options, for a question the queue page asks you. Chooses nothing.
+  async function readChoices(field) {
+    if (field.kind !== "combo") return [];
+    const input = comboInput(field);
+    const before = new Set(visibleOptions());
+    const items = () => popupOptions(field, before).map((node) => tidy(node.textContent)).filter(Boolean);
+    press(editable(input) ? input : field.element);
+    const texts = (await waitFor(() => (items().length ? items() : null), 2000)) || [];
+    pressEscape(input || field.element);
+    if (input) leave(input);
+    return texts;
   }
 
   // ---------- the field kinds, together ----------
@@ -553,7 +586,7 @@
   }
 
   function fillRich(element, value) {
-    element.focus();
+    JAH.focus(element);
     const selection = element.ownerDocument.getSelection();
     const range = element.ownerDocument.createRange();
     range.selectNodeContents(element);
@@ -636,6 +669,6 @@
 
   JAH.controls = {
     deepAll, choiceGroup, yesNoPairs, questionOf, optionLabel, matchOption, currentText,
-    isFillable, isFilled, findOption, fill, verify, press, safeToPress,
+    isFillable, isFilled, findOption, fill, verify, readChoices, press, click, safeToPress,
   };
 })();

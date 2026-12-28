@@ -6,6 +6,33 @@
 
   const JAH = (globalThis.JAH = globalThis.JAH || {});
 
+  // Chrome slows timers in hidden tabs, to one a minute after five minutes. In a tab the
+  // queue opened (JAH.queued, set by stage.js), the queue page times the wait instead.
+  // Returns a function that cancels the wait.
+  JAH.later = (action, ms) => {
+    let over = false;
+    const run = () => { if (over) return; over = true; clearTimeout(timer); action(); };
+    const timer = setTimeout(run, ms);
+    if (JAH.queued && document.visibilityState === "hidden") {
+      chrome.runtime.sendMessage({ type: "jah-timer", ms }).then((reply) => { if (reply) run(); }).catch(() => {});
+    }
+    return () => { over = true; clearTimeout(timer); };
+  };
+  JAH.sleep = (ms) => new Promise((resolve) => { JAH.later(resolve, ms); });
+
+  // In a tab that is not in front, focus() moves the focus but Chrome tells the page nothing, and
+  // many lists only open when told. So the page is told here.
+  JAH.focus = (element) => {
+    if (typeof element?.focus !== "function") return;
+    const had = element.getRootNode().activeElement === element;
+    element.focus({ preventScroll: true });
+    if (had || document.hasFocus()) return;
+    element.dispatchEvent(new FocusEvent("focus", { composed: true }));
+    element.dispatchEvent(new FocusEvent("focusin", { bubbles: true, composed: true }));
+  };
+  // The page's own timers run about once a second in such a tab, so its lists take longer to appear.
+  JAH.patience = (ms) => (document.visibilityState === "hidden" ? ms * 2.5 : ms);
+
   const IGNORED_INPUTS = ["hidden", "submit", "button", "reset", "image", "search"];
   const CONTROLS = [
     "input", "textarea", "select", '[role="combobox"]', '[role="listbox"]',
@@ -41,9 +68,41 @@
   // (fieldset or ARIA group) that also holds a visible button or label.
   function visibleOwner(element) {
     const group = element.closest('[role="group"], fieldset');
-    if (!group || !isVisible(group)) return null;
-    const controls = [...group.querySelectorAll("button, label")].filter((node) => node !== element);
-    return controls.some(isVisible) ? group : null;
+    if (group && isVisible(group) && [...group.querySelectorAll("button, label")].some((node) => node !== element && isVisible(node))) return group;
+    return element.type === "file" ? uploadArea(element) : null;
+  }
+
+  // Many sites use no group at all: the closest visible part of the page around the hidden input
+  // that has something to press or drop on, and no other box in it.
+  const up = (node) => node.parentElement || node.getRootNode().host || null;
+  function uploadArea(element) {
+    for (let node = up(element), depth = 0; node && node !== document.body && depth < 7; node = up(node), depth += 1) {
+      const inside = JAH.controls.deepAll(node, "input, select, textarea");
+      if (inside.some((other) => other !== element && other.type !== "hidden" && (other.type === "file" || isVisible(other)))) return null;
+      if (!isVisible(node)) continue;
+      const press = JAH.controls.deepAll(node, 'button, label, a, [role="button"], spl-button, sdf-button').some(isVisible);
+      if ((press || /\b(drop|drag|browse|upload|attach)\b/i.test(node.textContent)) && /[a-z]/i.test(node.textContent)) return node;
+    }
+    return null;
+  }
+
+  // What the part around a file box says, piece by piece: "Resume/CV *", "Upload file", "PDF, max 5 MB".
+  function uploadTitles(element) {
+    const area = visibleOwner(element);
+    if (!area) return [];
+    const parts = JAH.controls.deepAll(area, "label, legend, h1, h2, h3, h4, h5, h6, p, span, div, strong, button, a")
+      .filter((node) => isVisible(node) && [...node.childNodes].some((child) => child.nodeType === 3 && child.textContent.trim()));
+    // A title just above the area belongs to it as well.
+    const before = area.previousElementSibling;
+    if (before && isVisible(before) && !before.querySelector("input, select, textarea") && !before.matches("input, select, textarea")) parts.unshift(before);
+    return parts.map((node) => tidy(node.textContent)).filter((text) => text && text.length < 200).slice(0, 12);
+  }
+
+  // The site is still taking in the file.
+  function isUploading(element) {
+    const area = element.isConnected ? visibleOwner(element) : null;
+    if (!area) return false;
+    return JAH.controls.deepAll(area, '[role="progressbar"], progress').some(isVisible) || /\b(uploading|processing|parsing|analy[sz]ing)\b/i.test(area.innerText);
   }
 
   // Checkboxes, radios and file inputs are often hidden behind a styled label.
@@ -171,8 +230,10 @@
       placeholder: element.getAttribute("placeholder") || "",
     };
     const group = groupText(element);
+    const around = type === "file" ? uploadTitles(element) : [];
     const display =
       ((type === "radio" || type === "file") && group) ||
+      (type === "file" && !sources.label && !sources.aria && around.find((text) => JAH.fieldMap.isResumeTitle(JAH.engine.normalize(text)))) ||
       sources.label || sources.aria || group || sources.placeholder || sources.name || sources.id ||
       "Unlabeled field";
 
@@ -182,13 +243,15 @@
       type,
       sources,
       group,
+      around,
       label: cleanLabel(display).slice(0, 160) || "Unlabeled field",
       description: textOfIds(element, "aria-describedby"),
       heading: headingBefore(element, headings),
       required:
         element.required === true ||
         element.getAttribute("aria-required") === "true" ||
-        labels.some((label) => /[*✱]|\(required\)/i.test(label.textContent)),
+        labels.some((label) => /[*✱]|\(required\)/i.test(label.textContent)) ||
+        around.some((text) => /[*✱]|\brequired\b/i.test(text)),
       maxLength: element.maxLength > 0 ? element.maxLength : 0,
       formIndex: forms.indexOf(formOf(element)),
       locked: isLocked(element),
@@ -241,6 +304,7 @@
 
     for (const element of all(CONTROLS)) {
       if (taken.has(element)) continue;
+      if (element.closest('[role="search"], search')) continue; // the site's own job search, not the form
       if (element instanceof HTMLInputElement && IGNORED_INPUTS.includes(element.type)) continue;
       if (customParents.some((parent) => parent.contains(element))) continue;
       if (element.isContentEditable && element.parentElement?.isContentEditable) continue;
@@ -264,8 +328,8 @@
 
   // ---------- values ----------
 
-  // "Select...", "Please choose", "— Make a Selection —" (iCIMS), or only dashes.
-  const PLACEHOLDER_OPTION = /^[\s\-–—.]*((please )?(select|choose)|make a selection)\b|^[\s\-–—.]*$/i;
+  // "Select...", "Please choose", "— Make a Selection —" (iCIMS), "No Selection" (SuccessFactors), or only dashes.
+  const PLACEHOLDER_OPTION = /^[\s\-–—.]*((please )?(select|choose)|make a selection|no selection)\b|^[\s\-–—.]*$/i;
 
   const FILENAME = /[\p{L}\p{N}_)-]\.(pdf|docx?|txt|rtf|odt)\b/iu;
 
@@ -301,11 +365,14 @@
 
   // Returns the text of the one option that matches, or null.
   function findOption(select, wanted) {
-    const targets = new Set(wanted.map(JAH.engine.normalize));
-    const matches = [...select.options].filter(
-      (option) => !option.disabled && targets.has(JAH.engine.normalize(option.text))
-    );
-    return matches.length === 1 ? matches[0].text : null;
+    // Your own spelling first: a list may hold both "Bachelor of Science" and "Bachelor's Degree".
+    for (const target of new Set(wanted.map(JAH.engine.normalize))) {
+      const matches = [...select.options].filter((option) => !option.disabled && JAH.engine.normalize(option.text) === target);
+      if (matches.length) return matches.length === 1 ? matches[0].text : null;
+    }
+    const open = [...select.options].filter((option) => !option.disabled && option.value !== "");
+    const texts = open.map((option) => option.text);
+    return (open[JAH.questions.choose(texts)] || open[JAH.choices.choose(texts)])?.text ?? null;
   }
 
   function setValue(element, value) {
@@ -346,7 +413,7 @@
     const accept = element.accept.toLowerCase().split(",").map((item) => item.trim()).filter(Boolean);
     if (!accept.length) return true;
     const extension = "." + file.name.split(".").pop().toLowerCase();
-    return accept.some((item) => [extension, file.mimeType, "application/*", "*/*", "*", ".*"].includes(item));
+    return accept.some((item) => [extension, extension.slice(1), file.mimeType, "application/*", "*/*", "*", ".*"].includes(item));
   }
 
   function hasValue(element, value) {
@@ -368,7 +435,7 @@
   // (pattern, type, length, a page's custom message), but not "this is empty".
   function pageComplaint(element) {
     if (!element?.isConnected || element.type === "file") return null;
-    const marked = [element, element.closest?.('[role="combobox"]')].some((node) => node?.getAttribute("aria-invalid") === "true");
+    const marked = [element, element.closest?.('[role="combobox"], [role="radiogroup"]')].some((node) => node?.getAttribute("aria-invalid") === "true");
     const validity = element.validity;
     const refused = Boolean(validity) && !validity.valid && !validity.valueMissing;
     if (!marked && !refused) return null;
@@ -421,12 +488,11 @@
       .slice(0, max);
 
   // Many job sites describe the posting for search engines in a standard
-  // schema.org "JobPosting" block. Returns its title and employer, or blanks when
-  // there is none, or when the page lists several jobs (a careers list is not one job).
-  function jobPosting(document) {
+  // schema.org "JobPosting" block. Returns every such block, as the page wrote it.
+  function jobPostings(document) {
     const postings = [];
     const visit = (node, depth) => {
-      if (!node || typeof node !== "object" || depth > 6 || postings.length > 1) return;
+      if (!node || typeof node !== "object" || depth > 6 || postings.length >= 50) return;
       if (Array.isArray(node)) return node.forEach((item) => visit(item, depth + 1));
       const types = [].concat(node["@type"] || []);
       if (types.includes("JobPosting")) postings.push(node);
@@ -439,6 +505,13 @@
         // A broken block is skipped.
       }
     }
+    return postings;
+  }
+
+  // The posting's title and employer, or blanks when there is none, or when the page
+  // lists several jobs (a careers list is not one job).
+  function jobPosting(document) {
+    const postings = jobPostings(document);
     if (postings.length !== 1) return { company: "", title: "" };
     const [posting] = postings;
     const employer = posting.hiringOrganization;
@@ -453,9 +526,9 @@
   const fillField = (field, value) => JAH.controls.fill(field, value);
   const verifyField = (field, value) => JAH.controls.verify(field, value);
 
-  JAH.dom = {
+  JAH.dom = { isUploading,
     findFields, isVisible, isFillable, isFilled, findOption, setValue, setFile, textOf, cleanLabel,
-    hasValue, hasFile, acceptsFile, crossOriginFrames, fillField, verifyField, jobPosting,
+    hasValue, hasFile, acceptsFile, crossOriginFrames, fillField, verifyField, jobPosting, jobPostings, plainText,
     isLocked, isListableOption: isListable, headingBefore, pageComplaint,
   };
 })();
