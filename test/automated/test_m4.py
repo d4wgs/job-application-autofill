@@ -329,7 +329,7 @@ bad = options.js("""(async () => { const { backup } = await JAH.backup.buildBack
 check("backup: import with a javascript: link is rejected", "http or https" in bad, bad)
 
 # ---------- 10. Common application questions ----------
-for source in ("lib/fieldMap.js", "content/engine.js"):
+for source in ("lib/fieldMap.js", "lib/questions.js", "lib/choices.js", "content/engine.js"):
     options.js(open(os.path.join(ROOT, source), encoding="utf-8").read() + "; true")
 COMMON = """(() => {
   const field = (label) => ({type: 'text', sources: {label}, group: '', description: '', heading: ''});

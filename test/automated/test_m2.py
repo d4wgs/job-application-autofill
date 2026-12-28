@@ -88,12 +88,12 @@ v = page.js(VALUES)
 expected = {
     "first": "Alexandra", "last": "Sample", "preferred": "Alex", "email": "alex.sample@example.com",
     "phone": "555-0100", "city": "Springfield", "state": "Illinois", "linkedin": "https://www.linkedin.com/in/example",
-    "site": "https://example.com", "major": "Finance", "grad": "2027-05", "gpa": "3.60",
+    "site": "https://example.com", "major": "Finance", "degree": "Bachelor's Degree", "grad": "2027-05", "gpa": "3.60",
     "why": "I enjoy researching companies and building valuation models. (Fake answer)", "heard": "University careers page",
 }
 for key, value in expected.items():
     check(f"filled #{key}", v[key] == value, v.get(key))
-untouched = {"school": "Typed by me", "degree": "Select...", "unknown": "", "stubborn": "", "password": "", "sponsor": "Select...",
+untouched = {"school": "Typed by me", "unknown": "", "stubborn": "", "password": "", "sponsor": "Select...",
              "consent": False, "ec-phone": "", "token": "", "invisible": "", "honeypot": ""}
 for key, value in untouched.items():
     check(f"left alone #{key}", v[key] == value, v.get(key))
@@ -108,7 +108,7 @@ check("stubborn box reported Failed", by_status.get("failed") == ["Preferred nam
 check("pre-filled box that differs from the profile: kept, left for review", "School" not in by_status.get("skipped", [])
       and "School" in by_status.get("review", []), by_status)
 reasons = {i["label"]: i["reason"] for i in r["items"] if i["status"] == "review"}
-for label, word in {"Degree": "No dropdown option", "Favorite financial ratio": "No match", "Preferred team": "No match",
+for label, word in {"Favorite financial ratio": "No match", "Preferred team": "No match",
                     "Cover letter": "Cover letters", "Create a password": "Never filled",
                     "Will you now or in the future require visa sponsorship?": "Sensitive", "I agree to the terms and conditions": "Consent",
                     "Phone": "other than you", "School": "different from your profile"}.items():

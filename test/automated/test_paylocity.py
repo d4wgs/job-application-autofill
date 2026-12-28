@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 from cdp import Browser, Page
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FILES = ["lib/fieldMap.js", "content/dom.js", "content/controls.js", "content/adapters/paylocity.js",
+FILES = ["lib/fieldMap.js", "lib/questions.js", "lib/choices.js", "content/dom.js", "content/controls.js", "content/adapters/paylocity.js",
          "content/adapters/generic.js", "content/engine.js"]
 
 passed, failed = 0, 0
