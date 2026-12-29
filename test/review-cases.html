@@ -70,6 +70,23 @@
   years("no less than 2 years is not a limit", inList("No less than 2 years of experience in finance"), "2+ years");
   years("a limit that rules people out", inList("Candidates with less than 2 years of experience will not be considered"), "");
   years("not listed", "We want curious people who love finance.", "");
+  years("a range with 'years' twice", inList("1 year to 3 years of experience in banking"), "1-3 years");
+  years("between", inList("Between 2 and 5 years of experience in treasury"), "2-5 years");
+  years("three-plus", inList("Three-plus years of experience in finance"), "3+ years");
+  years("year(s)", inList("Minimum 2 year(s) of relevant experience"), "2+ years");
+  years("YOE", inList("2+ YOE in financial analysis"), "2+ years");
+  years("a long dash", inList("2\u20114 years of experience"), "2-4 years");
+  years("number after the label", "Years of experience required: 3", "3+ years");
+  years("range after the label", "Experience level: 2-4", "2-4 years");
+  years("a fact box", "Experience\n2-4 years\nLocation\nChicago, IL", "2-4 years");
+  years("outside a requirements part", "You must have worked in the banking industry for at least 2 years.", "2+ years");
+  years("the end of a list is a wish", inList("One year in treasury, banking or finance is strongly preferred"), "");
+  years("a wish in brackets is about something else", inList("A degree and 2+ years of relevant experience (compliance experience, especially with accounts, is a plus but not required)"), "2+ years");
+  years("years that stand in for a degree", inList("Bachelor's degree or 4 years of equivalent experience\n- 1+ years of experience in accounting"), "1+ years");
+  years("years in lieu of a degree", inList("High school diploma; 5 years of experience in lieu of a degree"), "");
+  years("graduating students", inList("A 4-year degree with an anticipated graduation date in Spring 2027"), "Entry level");
+  years("new graduates", "New graduates are encouraged to apply.", "Entry level");
+  years("ignores a five-year plan", "You will build 5- and 10-year financial plans using your experience.", "");
   {
     const found = listing("# Preferred Qualifications\n- 5+ years of experience in banking\n# Basic Qualifications\n- 2+ years of experience in finance").years;
     check("years: preferred kept apart by heading", found.text === "2+ years" && found.others.length === 1 && found.others[0].preferred && found.others[0].min === 5, found);
@@ -107,6 +124,7 @@
   pay("second amount without a sign", "Salary Range:\n$67,500 - 111,500 USD", ["$67,500 - $111,500 a year"]);
   pay("'to'", "The annual base salary range for this position is $70,000 to $90,000 depending on experience.", ["$70,000 - $90,000 a year"]);
   pay("cents and 'per year'", "Base Pay Range: $87,339.00 - $100,439.00 per year", ["$87,339 - $100,439 a year"]);
+  pay("monthly, after the amount", "Salary: $10,000 - $12,000 monthly", ["$10,000 - $12,000 a month (estimate: $120,000 - $144,000 a year)"]);
   pay("hourly", "Pay: $35/hour", ["$35 an hour (estimate: $72,800 a year)"]);
   pay("hourly range", "The hourly rate is $28.50 - $32.25 per hour", ["$28.50 - $32.25 an hour (estimate: $59,280 - $67,080 a year)"]);
   pay("Canadian dollars", "Salary range:\n$135,000 - $151,900 CAD", ["CA$135,000 - CA$151,900 a year"]);
@@ -145,6 +163,7 @@
   place("on-site", "This position is on-site in Dallas.", "On-site");
   place("remote in the place name", "Text.", "Remote", { locations: ["Remote - USA"] });
   place("cities or remote", "Text.", "Remote or on-site", { locations: ["New York, NY, Portland, OR, or Remote within United States"] });
+  place("days off are not office days", "Enjoy 15 days of paid time off, plus office closures.", "");
   place("the page's own label wins", "Remote roles may join a flexible program.", "On-site", { arrangement: "Office" });
   place("remote flag", "Text.", "Remote", { posting: { remoteFlag: true, locations: [] } });
   place("Workday's remote flag is not trusted", "Text.", "", { posting: { remoteFlag: true, locations: [] }, trustRemoteFlag: false });
@@ -222,6 +241,37 @@
     const raw = await readHtml(`<main><h1>Analyst</h1>${LONG}<p style="display:none">Requirements: 9 years of experience</p><p>Requirements, experience, responsibilities. Apply.</p></main>`);
     check("page: hidden text is left out", raw.status === "job" && !JSON.stringify(raw.lines).includes("9 years"), raw.lines);
   });
+
+  // ---------- other job sites ----------
+  const BODY = `<h2>About the role</h2><p>Bring your experience to our treasury team.</p>${LONG}<h2>Responsibilities</h2><ul><li>Track daily cash positions across our accounts</li></ul><h2>Qualifications</h2><ul><li>1-3 years of experience in finance</li></ul><button>Apply</button>`;
+  const others = (count) => Array.from({ length: count }, (_, i) => `<a href="/jobs/${i + 2}/other">Analyst ${i}</a>`).join("");
+  const site = async (name, html, address, want) => attempt(name, async () => {
+    const raw = await readHtml(html, address);
+    const job = jobReview.parse(raw, NOW);
+    const got = { status: raw.status, title: job.title, company: job.company, places: job.places, years: job.years.text };
+    const wrong = Object.keys(want).filter((key) => JSON.stringify(want[key]) !== JSON.stringify(got[key]));
+    check(`site: ${name}`, !wrong.length, { want, got, lines: raw.lines.slice(0, 6) });
+  });
+  await site("a company's own page", `<title>Cash Analyst - Careers - Example Co</title><header><h1>Careers</h1></header><main><h2>Cash Analyst</h2><p class="job-location">Location: Chicago, IL</p>${BODY}</main>`,
+    "https://careers.example.com/openings/12", { status: "job", title: "Cash Analyst", company: "Example Co", places: ["Chicago, IL"], years: "1-3 years" });
+  await site("the place on its own line", `<title>Cash Analyst at Example Co</title><main><h1>Cash Analyst</h1><p>Newark, NJ</p>${BODY}</main>`,
+    "https://example.com/openings/12", { status: "job", title: "Cash Analyst", company: "Example Co", places: ["Newark, NJ"] });
+  await site("one job above similar jobs", `<title>Cash Analyst</title><main><article><h1>Cash Analyst</h1>${BODY}</article><section><h2>Similar jobs</h2>${others(12)}</section></main>`,
+    "https://example.com/jobs/1/cash-analyst", { status: "job", title: "Cash Analyst", years: "1-3 years" });
+  await site("one job beside a results list", `<title>Search</title><div><div id="results">${others(20)}</div><div id="pane"><h2>Cash Analyst</h2>${BODY}</div></div>`,
+    "https://example.com/search", { status: "job", title: "Cash Analyst", years: "1-3 years" });
+  await site("two jobs written out", `<main>${`<h2>Analyst</h2>${BODY}`.repeat(2)}${others(9)}</main>`, "https://example.com/careers", { status: "list" });
+  await site("the whole page inside a form", `<title>Cash Analyst</title><form><input type="hidden"><h1>Cash Analyst</h1>${BODY}</form>`,
+    "https://example.com/careers/1", { status: "job", title: "Cash Analyst", years: "1-3 years" });
+  await site("facts in the page's tags", `<title>x</title><div itemscope itemtype="http://schema.org/JobPosting"><h1 itemprop="title">Cash Analyst</h1><span itemprop="jobLocation"><meta itemprop="addressLocality" content="Mentor"><meta itemprop="addressRegion" content="Ohio"></span><div itemprop="hiringOrganization"><meta itemprop="name" content="Example Co"></div>${BODY}</div>`,
+    "https://jobs.smartrecruiters.com/ExampleCo/1", { status: "job", title: "Cash Analyst", company: "Example Co", places: ["Mentor, Ohio"] });
+  await site("embedded Greenhouse", `<title>x</title><main class="main job-post"><div class="job__header"><div class="job__title"><h1>Cash Analyst</h1></div><div class="job__location"><div>Austin, TX</div></div></div><div class="job__description body">${BODY}</div><form id="application-form"><input><input><input></form></main>`,
+    "https://job-boards.greenhouse.io/embed/job_app?for=exampleco&token=1", { status: "job", title: "Cash Analyst", company: "Exampleco", places: ["Austin, TX"], years: "1-3 years" });
+  await site("a job board's address names the employer", `<title>Cash Analyst</title><main><h1>Cash Analyst</h1>${BODY}</main>`, "https://careers-example.icims.com/jobs/1/job", { status: "job", company: "Example" });
+  await site("a data block escaped three times", `${block({ title: "Cash &amp; Treasury Analyst", hiringOrganization: { name: "Example Co" }, description: BODY.replace(/</g, "&amp;lt;").replace(/>/g, "&amp;gt;") })}<h1>Cash &amp; Treasury Analyst</h1>`,
+    "https://example.com/1", { status: "job", title: "Cash & Treasury Analyst", years: "1-3 years" });
+  await site("a data block with line breaks in it", `${block({ title: "Cash Analyst", description: "BREAK" + BODY }).replace("BREAK", "\n")}<h1>Cash Analyst</h1>`, "https://example.com/1", { status: "job", title: "Cash Analyst" });
+  await site("an ordinary article", `<title>News</title><main><h1>Our year in finance</h1>${LONG}</main>`, "https://example.com/news", { status: "none" });
 
   // ---------- real listings ----------
   // [file, address, title, company, places, arrangement, salaries, years]

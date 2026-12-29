@@ -24,15 +24,16 @@
   const stage = document.getElementById("stage");
   const lines = [];
   const check = (name, ok, extra) => lines.push((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  [" + JSON.stringify(extra) + "]"));
-  const YES = { nonCompete: "Yes", relatives: "Yes", relocate: "Yes", onsite: "Yes", travel: "Yes", aiOptOut: "Yes", futureContact: "Yes", previouslyEmployed: "Yes" };
+  const YES = { nonCompete: "Yes", relatives: "Yes", relocate: "Yes", onsite: "Yes", travel: "Yes", aiOptOut: "Yes", futureContact: "Yes", previouslyEmployed: "Yes",
+    referred: "Yes", meetsMinimum: "Yes", contactEmployer: "Yes", contactAtWork: "Yes", discharged: "Yes", excluded: "Yes" };
   const no = (list) => Object.fromEntries(Object.keys(list).map((key) => [key, "No"]));
   // A: authorized, citizen, no sponsorship, 18+, Yes to every common question. B: the opposite.
   const A = { profile: { firstName: "Alexandra", country: "United States", ...YES }, education: {}, experience: [], languages: [], preferences: {},
     sensitive: { workAuthorized: "Yes", workVerification: "Yes", sponsorship: "No", over18: "Yes", armedForces: "No", veteran: "I am not a veteran", hispanic: "No",
-      disability: "No, I do not have a disability", transgender: "No", backgroundCheck: "Yes", drugScreen: "Yes", workStatus: "U.S. Citizen" } };
+      disability: "No, I do not have a disability", transgender: "No", backgroundCheck: "Yes", drugScreen: "Yes", workStatus: "U.S. Citizen", essentialFunctions: "Yes" } };
   const B = { ...A, profile: { ...A.profile, ...no(YES) },
     sensitive: { workAuthorized: "No", workVerification: "No", sponsorship: "Yes", over18: "No", armedForces: "Yes", veteran: "I am a protected veteran", hispanic: "Yes",
-      disability: "Yes", transgender: "Yes", backgroundCheck: "No", drugScreen: "No", workStatus: "H-1B" } };
+      disability: "Yes", transgender: "Yes", backgroundCheck: "No", drugScreen: "No", workStatus: "H-1B", essentialFunctions: "No" } };
 
   async function ask(question, data, options = ["Yes", "No"], answers = []) {
     stage.replaceChildren();
@@ -99,7 +100,7 @@
     ["Are you a veteran or active member of the United States Armed Forces?", N, Y], ["Are you the spouse of a veteran?", X, X], ["Were you dishonorably discharged from the military?", X, X],
   ], "self-identification": [
     ["Do you have a disability?", N, Y], ["Do you not have a disability?", Y, N], ["Are you Hispanic or Latino?", N, Y], ["Are you non-Hispanic?", Y, N], ["Do you identify as transgender?", N, Y],
-    ["Do you need an accommodation for a disability?", X, X], ["Can you perform the essential functions with or without accommodation for a disability?", X, X],
+    ["Do you need an accommodation for a disability?", X, X], ["Can you perform the essential functions with or without accommodation for a disability?", Y, N],
   ], checks: [
     ["Are you willing to submit to a background check?", Y, N], ["Are you unwilling to submit to a background check?", N, Y], ["Do you object to undergoing a background check?", N, Y],
     ["Would you refuse to take a drug test?", N, Y], ["Are you willing to undergo a drug screen?", Y, N], ["Are you willing to submit to a background check and drug test?", Y, N],
@@ -145,6 +146,13 @@
     ["Are you serving, or have you ever served in the Armed Forces of the United States of America (to include active duty, Reserves, or National Guard)?", N, Y], ["Have you served or are you now serving in the US Armed Forces?", N, Y],
     ["Are you now, or have you ever been, employed by Acme?", Y, N], ["Do you currently work for, or have you ever worked for, Acme?", Y, N], ["Have you ever worked for, or are you currently working for, Acme?", Y, N],
     ["Are you a current or former employee of Acme?", Y, N], ["Are you not currently serving, or have you ever served in the military?", X, X],
+  ], "asked by many employers": [
+    ["Were you referred by a current Acme Associate?", Y, N], ["Were you referred to this position by an employee of Acme?", Y, N], ["Were you not referred by an employee?", N, Y], ["Who were you referred by?", X, X], ["Were you referred by a recruiter?", X, X], ["Are you willing to be referred to other jobs?", X, X],
+    ["Does your professional and educational background meet the minimum qualifications as outlined in the job posting?", Y, N], ["Do you meet the minimum qualifications for this role?", Y, N], ["Do you not meet the basic qualifications?", N, Y], ["Do you meet the minimum requirement of 3 years of experience?", X, X], ["Do you have the minimum required degree?", X, X],
+    ["May we contact you at your current place of employment?", Y, N], ["May we contact your current employer?", Y, N], ["May we contact your previous employers?", X, X], ["May we contact your current and former employers?", X, X],
+    ["Have you ever been discharged from any place of employment? If yes, please explain. If no, simply type no.", X, N], ["Have you ever been terminated or asked to resign from a job?", X, N], ["Have you never been fired from a job?", X, Y], ["Have you ever been discharged from the military?", X, X], ["Have you ever been fired or laid off?", X, X],
+    ["Have you ever been: excluded, suspended, sanctioned or otherwise ineligible for participation in federally-funded healthcare programs, or the subject of an investigation?", X, N], ["Are you currently, or have you ever been, excluded from Medicare or Medicaid?", X, N], ["Are you ineligible to participate in federal health care programs?", X, N], ["Have you ever been suspended from school?", X, X],
+    ["Are you able to perform the essential functions of the job you are applying for with or without reasonable accommodation?", Y, N], ["Are you unable to perform the essential duties of this job (with or without reasonable accommodation)?", N, Y], ["Can you perform the essential functions without accommodation?", X, X], ["Do you need an accommodation to perform the essential functions?", X, X],
   ], "third set": [
     ["Are you currently not eligible to work in the United States?", N, Y], ["Do you have permission to work in the United States?", Y, N], ["Are you permitted by law to work in the U.S.?", Y, N],
     ["Is it the case that you cannot legally work in the US?", N, Y], ["Do you have a permanent right to work in the US?", Y, N], ["Are you awaiting work authorization?", X, X], ["Has your work authorization ever been revoked?", X, X],
@@ -194,6 +202,18 @@
       ["Are you unwilling to relocate?", ["profile.relocate", true]], ["Are you authorized to work in the US without sponsorship?", ["", false]], ["Are you willing to travel 50% of the time?", ["", false]], ["Are you authorized to work in Canada?", ["", false]]]) {
       const got = planned(question); check("saved as: " + question, JSON.stringify(got) === JSON.stringify(want), got);
     }
+
+    // Written answers saved once, and one put together from what you saved.
+    const written = async (question, data) => { stage.innerHTML = "<label for=q></label><input id=q>"; stage.firstChild.textContent = question; const plan = engine.plan(engine.scan().fields, data, { answers: [], resume: null }); return plan.fills[0]?.value || plan.results[0]?.saveTo || "-"; };
+    const LICENSE = "If applicable, please enter the state, number and expiration of your professional license. If this does not apply to you, please type N/A.";
+    const REFS = "Please provide the Names and Occupation, Addresses, and Contact information for two business or professional references.";
+    const mine = { ...A, profile: { ...A.profile, professionalLicense: "N/A", references: "Made-up Person, Manager" }, education: { degree: "Bachelor of Science", major: "Finance", school: "Example University", graduationDate: "2026-05" }, experience: [{ jobTitle: "Analyst", company: "Acme", description: "x" }] };
+    for (const [question, want, blank] of [[LICENSE, "N/A", "profile.professionalLicense"], [REFS, "Made-up Person, Manager", "profile.references"], ["Please provide three professional references.", "-", "-"], ["Reference name", "-", "-"],
+      ["I feel that the following education, training and/or experience qualifies me for consideration for this position", "Education: Bachelor of Science, Finance, Example University (graduation 05/2026). Experience: Analyst, Acme.", "-"]]) {
+      const got = [await written(question, mine), await written(question, empty)];
+      check("written: " + question, got[0] === want && got[1] === blank, got);
+    }
+    check("short: words before a colon stay", /^Have you ever been: excluded/.test(JAH.questions.short("Have you ever been: excluded, suspended, sanctioned or otherwise ineligible for participation in federally-funded healthcare programs, or the subject of a pending investigation?")));
 
     // Your own saved questions.
     const saved = [{ question: "Do you have a CPA license?", answer: "Yes" }, { question: "Are you willing to work weekends?", answer: "No" }, { question: "Do you have experience with supervision?", answer: "Yes" }];

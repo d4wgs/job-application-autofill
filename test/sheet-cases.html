@@ -8,9 +8,9 @@
 <script>
   const stored = {};
   const copy = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
-  globalThis.chrome = { storage: { local: { get: async (key) => (key in stored ? { [key]: copy(stored[key]) } : {}), set: async (more) => { Object.assign(stored, copy(more)); } } } };
+  globalThis.chrome = { storage: { local: { get: async (key) => (key in stored ? { [key]: copy(stored[key]) } : {}), set: async (more) => { Object.assign(stored, copy(more)); }, remove: async (key) => { delete stored[key]; } } } };
 </script>
-<script src="../lib/sheet.js"></script>
+<script src="../lib/sheet.js"></script><script src="../lib/applied.js"></script>
 <script>
 (async () => {
   const { sheet } = JAH;
@@ -27,6 +27,8 @@
   const range = (row, col, rows = 1, cols = 1) => ({
     getValues: () => grid.slice(row - 1, row - 1 + rows).map((cells) => cells.slice(col - 1, col - 1 + cols)),
     getValue: () => grid[row - 1][col - 1],
+    getFormulas: () => grid.slice(row - 1, row - 1 + rows).map((cells) => [String(cells[col - 1]).startsWith("=") ? cells[col - 1] : ""]),
+    getRichTextValues: () => grid.slice(row - 1, row - 1 + rows).map((cells) => [cells[col - 1] === "Posting" ? { getLinkUrl: () => "https://acme.com/job/77" } : null]),
     setValue(value) {
       const list = LISTS[grid[0][col - 1]];
       if (list && !list.includes(value)) throw new Error("The data you entered violates the data validation rules.");
@@ -40,7 +42,7 @@
   });
   const tab = {
     getLastColumn: () => grid[0].length, getMaxRows: () => max, getRange: range,
-    getDataRange: () => ({ getValues: () => grid.map((cells) => [...cells]) }),
+    getDataRange: () => ({ getValues: () => grid.map((cells) => [...cells]), getDisplayValues: () => grid.map((cells) => cells.map((cell) => (String(cell).startsWith("=") ? "Link" : String(cell)))) }),
     insertRowAfter() { grid.push(blank()); max += 1; },
   };
   const Google = {
@@ -77,6 +79,33 @@
   same("a title can't become a formula", at(6, "Role"), 'IMPORTXML("https://evil.com")');
   grid[0][0] = "Position";
   same("a missing column is named", ask("add", JOB).error, "The column Role was not found in row 1.");
+
+  reset(OLD, { Role: "Cash Analyst", "Company Name": "Beta", "Posting Link": "Posting" }, {}, { Role: "Typed", "Company Name": "Gamma", "Posting Link": '=HYPERLINK("https://gamma.com/job/5","Job")' });
+  const listBefore = JSON.stringify(grid);
+  same("list: what is there, also links behind words", ask("list").rows.map((one) => [one.row, one.role, one.date, one.stage, one.link]),
+    [[2, "Old Analyst", "2026-12-01", "REJECTED", ""], [3, "Cash Analyst", "", "", "https://acme.com/job/77"], [5, "Typed", "", "", "https://gamma.com/job/5"]]);
+  same("list: writes nothing, and needs the key", [JSON.stringify(grid) === listBefore, ask("list", null, "guess").ok], [true, false]);
+
+  // The same job behind a word or a formula is not added a second time.
+  same("add: finds links behind words", [ask("add", { ...JOB, role: "Cash Analyst", company: "Beta", link: "https://acme.com/job/77" }), ask("add", { ...JOB, role: "Typed", company: "Gamma", link: "https://gamma.com/job/5" }), JSON.stringify(grid) === listBefore], [{ ok: true, result: "already", row: 3 }, { ok: true, result: "already", row: 5 }, true]);
+
+  // ---------- applied before ----------
+  const { applied } = JAH;
+  const at1 = (more) => ({ where: "sheet", row: 2, title: "Treasury Analyst", company: "JPMorgan Chase & Co.", link: "", applied: true, date: "12/1/2026", stage: "", ...more });
+  const kind = (job, more) => { const hit = applied.find(job, [at1(more)]); return hit ? hit.kind + (hit.other ? ", other link" : "") : "none"; };
+  const job = (title, company, url = "") => ({ title, company, url });
+  same("applied: same job, written differently", [job("Treasury Analyst", "JP Morgan"), job("Treasury Analyst (Hybrid) - R123456", "JPMorgan"), job("treasury  analyst", "The JPMorgan Chase Company, Inc.")].map((one) => kind(one)), ["same", "same", "same"]);
+  same("applied: other companies and titles are not", [job("Treasury Analyst", "Morgan Stanley"), job("Credit Analyst", "JPMorgan"), job("Analyst", "JPMorgan"), job("Treasury Analyst", ""), job("", "")].map((one) => kind(one)), ["none", "none", "none", "none", "none"]);
+  same("applied: a close title is only similar", kind(job("Treasury Analyst II", "JPMorgan")), "similar");
+  same("applied: two openings can be told apart", kind(job("Treasury Analyst", "JPMorgan", "https://a.com/job/2"), { link: "https://a.com/job/1" }), "same, other link");
+  const WDAY = "https://a.wd1.myworkdayjobs.com";
+  same("applied: one job, two addresses", [[`${WDAY}/en-US/Jobs/job/Austin/Analyst_R1/apply/applyManually`, `${WDAY}/Jobs/job/Analyst_R1?source=LinkedIn`], ["https://boards.greenhouse.io/x/jobs/123?gh_src=1", "https://acme.com/careers?gh_jid=123"], ["https://jobs.lever.co/a/b1/apply", "https://jobs.lever.co/a/b1?lever-source=x"], ["https://www.a.com/job?id=5&utm_source=x", "http://a.com/job/?id=5"]].map(([a, b]) => applied.link(a) !== "" && applied.link(a) === applied.link(b)), [true, true, true, true]);
+  same("applied: different jobs, different addresses", applied.link("https://a.com/job?id=5") === applied.link("https://a.com/job?id=6"), false);
+  same("applied: no job in the address", [applied.link("https://a.com/"), applied.link("not a link"), applied.link(`${WDAY}/Jobs`)], ["", "", ""]);
+  same("applied: only a job you applied for stops you", [at1(), at1({ applied: false }), at1({ title: "Treasury Analyst II" })].map((one) => applied.isRepeat(applied.find(job("Treasury Analyst", "JPMorgan"), [one]))), [true, false, false]);
+  same("applied: a saved entry with the same link does not hide the row that says you applied", applied.isRepeat(applied.find(job("Treasury Analyst", "JPMorgan", "https://a.com/job/1"), [{ where: "tracker", title: "Treasury Analyst", company: "JPMorgan", link: "https://a.com/job/1", applied: false }, at1()])), true);
+  same("applied: a short name in a Workday address is a remark only", [["https://ms.wd5.myworkdayjobs.com/External/job/x/Treasury-Analyst_R9", "Ms"], ["https://db.wd3.myworkdayjobs.com/External/job/x/Treasury-Analyst_R9", "Db"]].map(([url, company]) => kind(job("Treasury Analyst", company, url), { company: "Morgan Stanley" })), ["similar", "none"]);
+  same("applied: what you are told", applied.describe(applied.find(job("Treasury Analyst", "JPMorgan"), [at1({ stage: "Interview" })])), "You already applied for Treasury Analyst at JPMorgan Chase & Co. on 12/1/2026 (row 2 of your Google Sheet). Stage: Interview.");
 
   // ---------- working out the columns ----------
   const category = (title, want) => same(`category: ${title}`, sheet.categoryOf(title), want);
@@ -121,6 +150,15 @@
   const later = await sheet.send();
   same("sent later, once", [later.get("a").row, (await sheet.waiting()).length, at(4, "Role")], [3, 0, ""]);
   same("told what was worked out", sheet.describe(later.get("a")), "Added to your Google Sheet, row 3. Worked out for you: Treasury/Cash, Medium.");
+  const seen = await sheet.rows();
+  online = false;
+  const copied = await sheet.rows(), stale = await sheet.rows(0);
+  online = true;
+  same("read back, kept for a while, and offline the copy is used and said", [seen.rows.length, copied.problem, stale.rows.length, /could not be reached.*copy from/.test(stale.problem)], [2, "", 2, true]);
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => ({ json: async () => ({ ok: true, name: "x", choices: {} }) });
+  same("an older script in the sheet is named", /older version/.test((await sheet.rows(0)).problem), true);
+  globalThis.fetch = real;
   same("script holds the key and no placeholder", [sheet.script("k-1").includes('KEY = "k-1"'), /%KEY%|%TAB%/.test(sheet.script("k-1"))], [true, false]);
   const { content_security_policy: { extension_pages: policy } } = await (await new Promise((done) => { const ask = new XMLHttpRequest(); ask.onload = () => done(new Response(ask.responseText)); ask.open("GET", "../manifest.json"); ask.send(); })).json();
   same("Chrome allows Google's script addresses only", /connect-src ([^;]+)/.exec(policy)[1], "https://script.google.com https://script.googleusercontent.com");

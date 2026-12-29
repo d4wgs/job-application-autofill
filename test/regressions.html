@@ -25,6 +25,7 @@
 <script src="../content/adapters/workday.js"></script>
 <script src="../content/adapters/generic.js"></script>
 <script src="../content/engine.js"></script>
+<script src="../content/audit.js"></script>
 <script src="../lib/storage.js"></script>
 <script src="../lib/tracker.js"></script>
 <script src="../lib/excel.js"></script>
@@ -77,6 +78,44 @@
     check("question about a veteran's spouse left for you", $("q5").value === "", $("q5").value);
     check("plain authorization, sponsorship and 18+ questions still filled",
       $("ok1").value === "Yes" && $("ok2").value === "No" && $("ok3").value === "Yes", [$("ok1").value, $("ok2").value, $("ok3").value]);
+  });
+
+  // Rippling: every dropdown is called "Select" and its question is plain text above it.
+  await attempt("questions above the box", async () => {
+    const drop = (above, name = "Select") => `<div><div><div>${above}</div></div><div data-testid="field"><div><div><div><div><div><div role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="${name}" aria-required="true" tabindex="0"><p>${name}</p></div></div><span aria-hidden="true">v</span></div></div></div><div></div></div></div></div>`;
+    const read = (html) => { stage.innerHTML = html; const scan = engine.scan(); const plan = engine.plan(scan.fields, data(), role(["Select", "WRONG"])); return { scan, plan }; }; // fixed test markup only
+    const { scan, plan } = read("<h1>Application</h1>" + drop("<p>Are you authorized to work in the United States?</p>") + drop("<p>What are your salary expectations?</p>") +
+      drop("<p>Which office do you prefer? *</p><p>Des Moines, IA</p><p>Cedar Rapids, IA</p>") + drop("") + `<p><span>Code</span><input role="combobox" aria-label="Search"><input aria-label="Phone"></p>`);
+    const labels = scan.fields.map((field) => field.label);
+    check("a box called Select gets the question above it", JSON.stringify(labels.slice(0, 5)) === JSON.stringify(["Are you authorized to work in the United States?", "What are your salary expectations?", "Which office do you prefer? Des Moines, IA Cedar Rapids, IA", "Select", "Search"]), labels);
+    check("and its meaning: authorization answered, salary never", plan.fills.filter((fill) => fill.index < 5).length === 1 && plan.fills[0].index === 0 && plan.fills[0].key === "sensitive.workAuthorized" && !scan.fields[1].ask, plan);
+    const own = "Applicants must be authorized to work in the United States. This position does not offer visa sponsorship. Candidates requiring sponsorship are not eligible. I acknowledge that I have read the requirements stated above and confirm that I meet these requirements.";
+    const stated = read(drop(`<p>${own}</p>`));
+    check("a statement to confirm is never answered with your sponsorship answer", !stated.plan.fills.length && /statement to confirm/.test(stated.plan.results[0]?.reason), stated);
+    check("the queue asks only what it can name", scan.fields.filter((field) => field.ask && field.index < 5).map((field) => field.index).join() === "2" && !plan.results.some((item) => /^select$/i.test(item.question || "")), [scan.fields.map((field) => field.ask), plan.results]);
+  });
+
+  // "Asian (Not Hispanic or Latino)" is only right with a No to the Hispanic question.
+  await attempt("race and Hispanic", async () => {
+    const pick = async (type, hispanic) => {
+      stage.innerHTML = `<fieldset><legend>Race/Ethnicity</legend>${["Asian (Not Hispanic or Latino)", "White (Not Hispanic or Latino)", "Hispanic or Latino"].map((text, i) => `<label><input type="${type}" name="race" value="${i}"> ${text}</label>`).join("")}</fieldset>`; // fixed test markup only
+      const scan = engine.scan();
+      const plan = engine.plan(scan.fields, data({ sensitive: { race: "Asian", hispanic } }), role());
+      await engine.fill(scan.scanId, plan.fills, null);
+      return [...stage.querySelectorAll("input:checked")].map((input) => input.value).join();
+    };
+    const got = [];
+    for (const type of ["radio", "checkbox"]) for (const hispanic of ["Yes", "", "No"]) got.push(await pick(type, hispanic));
+    check("a race option that says Not Hispanic needs your No to Hispanic", got.join("|") === "||0|||0", got);
+  });
+
+  // A date format named by the page, and "Now or in the future" before a Yes/No question.
+  await attempt("audit and wording", async () => {
+    stage.innerHTML = `<p><label for="g">Graduation date</label><input id="g" placeholder="MM/YYYY"></p><p><label for="s">Now or in the future, will you require sponsorship for employment visa status?</label><input id="s"></p>`;
+    const own = data({ education: { school: "University of Example", degree: "Bachelor of Science", major: "Finance", graduationDate: "2026-05" } });
+    const keys = (fields) => engine.plan(fields, own, role()).fills.map((fill) => `${fill.key}=${fill.value}`);
+    const scan = engine.scan();
+    check("the Field audit and Autofill agree", JSON.stringify(keys(scan.fields)) === JSON.stringify(keys(JAH.audit.audit().fields)) && keys(scan.fields).length === 2, [keys(scan.fields), keys(JAH.audit.audit().fields), engine.plan(scan.fields, own, role()).results]);
   });
 
   await attempt("worked here before", async () => {

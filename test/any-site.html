@@ -22,7 +22,7 @@
       <input name="website" tabindex="-1" style="position:absolute;left:-9999px"><button>Register</button></form>`,
     taleo: () => `<h2>New user registration</h2><form>${box("mail", "Email", "email")}${box("pw", "Password", "password")}${box("pw2", "Confirm password", "password")}
       ${box("first", "First Name")}${box("last", "Last Name")}${box("city", "City")}${box("zip", "Zip Code")}<button>Register</button></form>`,
-    form: () => `<h2>Your details</h2><form>${box("first", "First Name")}${box("last", "Last Name")}${box("mail", "Email", "email")}${box("color", "Favorite color")}<div id="extra"></div><button type=button>Continue</button></form>`,
+    form: () => `<h2>Your details</h2><form>${box("first", "First Name")}${box("last", "Last Name")}${box("mail", "Email", "email")}${box("color", "Favorite color")}${query.get("ask") ? box("asked", query.get("ask"), "text", "required") : ""}<div id="extra"></div><button type=button>Continue</button></form>`,
     second: () => `<h2>Address</h2><form>${box("city", "City")}${box("zip", "Zip Code")}<button type=button>Continue</button></form>`,
     review: () => "<h2>Review your application</h2><p>All good.</p><button type=button>Submit application</button>",
     both: () => `<h2>Sign in</h2><form>${box("mailA", "Email", "email")}${box("pwA", "Password", "password")}<button>Sign in</button></form>

@@ -24,6 +24,7 @@
       return {
         get: async (key) => structuredClone(typeof key === "string" ? (key in data ? { [key]: data[key] } : {}) : data),
         set: async (more) => { Object.assign(data, structuredClone(more)); },
+        remove: async (keys) => { for (const key of [keys].flat()) delete data[key]; },
         clear: async () => { data = {}; },
       };
     };
@@ -42,7 +43,7 @@
 <script src="../lib/backup.js"></script>
 <script src="../lib/jobReview.js"></script>
 <script src="../lib/skills.js"></script>
-<script src="../lib/jobScore.js"></script>
+<script src="../lib/fit.js"></script><script src="../lib/jobScore.js"></script>
 <script>
 (async () => {
   const { storage, backup, skills, jobReview, jobScore, jobReader, engine } = JAH;
@@ -103,12 +104,14 @@
     const got = part(jobScore.score(listing(text), prefs({ skills: mine })), "skills");
     check(`skills part: ${name}`, got.fit === null ? fit === null : Math.abs(got.fit - fit) < 0.001, { got, fit });
   };
-  skillFit("required counts double", "# Requirements\n- Excel\n# Preferred\n- Tableau", "Excel", 2 / 3);
-  skillFit("a wish inside the requirements counts once", "# Requirements\n- Excel\n- Tableau is a plus", "Excel", 2 / 3);
+  // The average closeness, as a share of the points.
+  const share = (average) => Math.min(1, Math.max(0, (average - 0.25) / 0.65));
+  skillFit("required counts double", "# Requirements\n- Excel\n# Preferred\n- Salesforce", "Excel", share((2 + 0.15) / 3));
+  skillFit("a wish inside the requirements counts once", "# Requirements\n- Excel\n- Salesforce is a plus", "Excel", share((2 + 0.15) / 3));
   skillFit("one of several alternatives is enough", need("Tableau or Power BI"), "Tableau", 1);
-  skillFit("only the alternatives are excused", need("Excel, SQL and either Tableau or Power BI"), "Excel\nTableau", 2 / 3);
+  skillFit("only the alternatives are excused", need("Excel, Salesforce and either Tableau or Power BI"), "Excel\nTableau", share(0.35 + 0.65 * (1 + 0.15 + 0.85 + 0.15 * 0.875) / 3));
   skillFit("examples need only one", need("Tools such as Tableau, Power BI, and Alteryx"), "Tableau", 1);
-  skillFit("none of the alternatives", need("Tableau or Power BI"), "Excel", 0);
+  skillFit("none of the alternatives", need("Kyriba or Salesforce"), "Python", 0);
   skillFit("subjects of a degree are not skills", need("Bachelor's degree in Accounting or Statistics\n- Excel"), "Excel", 1);
   skillFit("no skills saved is left out", need("Excel"), "", null);
   skillFit("no skill recognised is left out", need("Curiosity"), "Excel", null);
@@ -118,8 +121,9 @@
     check(`role: "${title}" for "${target}"`, got.fit === fit, { got, fit });
   };
   role("Senior Credit Analyst", "Credit Analyst", 1);
-  role("Analyst, Investment Operations", "Investment Operations Analyst", 0.8);
-  role("Treasury Associate", "Treasury Analyst", 0.4);
+  role("Analyst, Investment Operations", "Investment Operations Analyst", 0.95);
+  role("Treasury Associate", "Treasury Analyst", 0.9);
+  role("Nurse Manager", "Treasury Analyst", 0);
   role("Marketing Analyst", "Credit Analyst", 0);
   role("Financial Planning & Analysis Analyst", "FP&A Analyst", 1);
   role("Accreditation Clerk", "Credit Analyst", 0);
@@ -190,17 +194,16 @@
 
   // ---------- the whole score ----------
   {
-    // Experience 28 of 35, skills 21 of 35, role 5, location 10, no salary = 64 of 85 points = 75.
-    const job = listing("# Requirements\n- 3+ years of experience in finance\n- Excel\n- SQL\n- Tableau\n- Python\n- Bloomberg", { title: "Credit Analyst", locations: ["Chicago, IL"] });
-    const mine = { titles: "Credit Analyst", yearsWithout: "2", skills: "Excel\nSQL\nTableau", places: "Chicago, IL", salaryMin: "50000" };
+    // Experience 24 of 30, location 10; requirements and kind of work as fit.js compares them; no salary.
+    const job = listing("# Requirements\n- 3+ years of experience\n- Excel\n- SQL\n- Tableau\n- Kyriba\n- Salesforce", { title: "Credit Analyst", locations: ["Chicago, IL"] });
+    const mine = { titles: "Credit Analyst", yearsWithout: "2", skills: "Excel\nSQL\nTableau\nCredit analysis", places: "Chicago, IL", salaryMin: "50000" };
     const result = jobScore.score(job, prefs(mine));
-    check("score: the worked example is 75, from 4 of 5 parts", result.score === 75 && result.label === "Worth applying" && result.known === 4 && result.pointsUsed === 64 && result.weightUsed === 85, result);
-    check("score: reasons are given", part(result, "experience").reason === "Asks for 3+ years, you have 2 years" && part(result, "skills").details.join() === "You have: Excel, SQL, Tableau,Missing: Python, Bloomberg", result.parts);
-    const more = jobScore.score(job, prefs({ ...mine, yearsWith: "3" }));
-    check("score: silent on internships shows both", more.score === 75 && more.withInternships?.score === 84 && more.withInternships.years === 3, more);
+    check("score: the worked example, from 4 of 5 parts", result.score === 83 && result.label === "Worth applying" && result.known === 4 && result.pointsUsed === 74.3 && result.weightUsed === 90, result);
+    check("score: reasons are given", part(result, "experience").reason === "Asks for 3+ years, you have 2 years" && part(result, "skills").details.join() === "Strong: Excel, SQL, Tableau,Gaps: Kyriba, Salesforce", result.parts);    const more = jobScore.score(job, prefs({ ...mine, yearsWith: "3" }));
+    check("score: silent on internships shows both", more.score === 83 && more.withInternships?.score === 89 && more.withInternships.years === 3, more);
 
     const all = { titles: "Credit Analyst", skills: "Excel\nSQL\nTableau\nPython", places: "Chicago, IL", yearsWithout: "0" };
-    const asks = (years, tools) => listing(`# Requirements\n- ${years}+ years of experience in finance\n${tools.map((name) => `- ${name}`).join("\n")}`, { title: "Credit Analyst", locations: ["Chicago, IL"] });
+    const asks = (years, tools) => listing(`# Requirements\n- ${years}+ years of experience\n${tools.map((name) => `- ${name}`).join("\n")}`, { title: "Credit Analyst", locations: ["Chicago, IL"] });
     const tools = ["Excel", "SQL", "Tableau", "Python"];
     const far = jobScore.score(asks(3, tools), prefs(all));
     check("score: over two years short stays below 50", far.score === 49 && far.farShort && far.label === "Probably skip", far);
@@ -209,7 +212,7 @@
     const counted = jobScore.score(asks(3, tools), prefs({ ...all, yearsWith: "1" }));
     check("score: the internship score has its own limit", counted.score === 49 && counted.withInternships?.score > 49, counted);
     const weightFor = (names) => part(jobScore.score(asks(0, names), prefs(all)), "skills").weight;
-    same("score: few recognised skills weigh less", [1, 2, 4].map((count) => weightFor(tools.slice(0, count))), [9, 18, 35]);
+    same("score: few recognised skills weigh less", [1, 2, 4].map((count) => weightFor(tools.slice(0, count))), [8, 15, 30]);
 
     const few = jobScore.score(job, prefs({ titles: "Credit Analyst", places: "Chicago, IL" }));
     check("score: none without experience or skills", few.score === null && few.known === 2, few);
@@ -223,7 +226,7 @@
 
   // ---------- dealbreakers ----------
   {
-    const good = { yearsWithout: "5", skills: "Excel", salaryMin: "50000", places: "Chicago, IL", onSite: true };
+    const good = { yearsWithout: "5", skills: "Excel\nCorporate finance", salaryMin: "50000", places: "Chicago, IL", onSite: true };
     const base = "# Requirements\n- 1+ years of experience in finance\n- Excel\n";
     const stops = (name, extra, key, more, kind) => {
       const job = listing(base + extra, more);
@@ -244,6 +247,65 @@
     check("dealbreaker: missing facts never trigger one", !silent.dealbreakers.length && silent.score === 100, silent);
     const warned = jobScore.score(listing(base, { locations: ["Omaha, NE"] }), prefs(good));
     check("place off the list is a warning when not a dealbreaker", /Omaha/.test(warned.placeWarning), warned);
+  }
+
+  // ---------- close to your background, not the same words ----------
+  {
+    // A made-up person: two finance internships and a finance degree. No skills typed but Excel and Power BI.
+    const person = {
+      ...storage.emptyData(),
+      experience: [
+        { jobTitle: "Operations Intern", company: "Example Insurance", description: "Prepared daily cash positions. Reconciled bank accounts and researched discrepancies." },
+        { jobTitle: "Equity Research Intern", company: "Example Capital", description: "Built DCF models and pitched stocks." },
+      ],
+      education: { ...storage.emptyData().education, degree: "Bachelor of Science", major: "Finance" },
+    };
+    const me = JAH.fit.background(prefs({ skills: "Excel\nPower BI" }), person);
+    const line = (text, low, high) => {
+      const got = JAH.fit.requirement(text, me);
+      check(`close: ${text}`, low === null ? got === null : got && got.fit >= low && got.fit <= high, { got, low, high });
+    };
+    check("close: an empty extension has no background", !JAH.fit.background(prefs(), storage.emptyData()).known);
+    check("close: bullet points of a role profile count", JAH.fit.background(prefs(), { ...storage.emptyData(), experience: [{ id: "j1", jobTitle: "Intern", description: "" }], roleProfiles: [{ id: "r1", name: "Credit", jobDescriptions: { j1: "Wrote credit memos" } }] }).areas.has("Credit"));
+    // The same work in other words.
+    line("Experience balancing accounts and resolving breaks", 0.75, 1);
+    line("Monitor the firm's cash balances", 0.75, 1);
+    line("Strong valuation and comparable company analysis skills", 0.75, 1);
+    // Related work and tools: some credit.
+    line("Knowledge of trade settlement", 0.5, 0.85);
+    line("Exposure to treasury operations", 0.6, 1);
+    line("Experience with Tableau", 0.6, 0.85);
+    line("Background in credit underwriting", 0.3, 0.7);
+    // Unrelated work: none.
+    line("Experience with Kubernetes and cloud infrastructure", 0, 0.2);
+    line("Paralegal experience in litigation", 0, 0.2);
+    line("Sales experience with a quota", 0, 0.2);
+    line("Clinical experience with patients", 0, 0.2);
+    // Degrees.
+    line("Bachelor's degree in Finance, Accounting or a related field", 1, 1);
+    line("Bachelor's or Master's degree in Economics", 1, 1);
+    line("Bachelor's degree required", 1, 1);
+    line("Master's degree in Finance", 0.2, 0.5);
+    line("Bachelor's degree in Nursing", 0.2, 0.5);
+    line("Bachelor's degree in Computer Science or a related field", 0.4, 0.6);
+    // Nothing that can be compared.
+    line("Excellent communication skills and attention to detail", null);
+    line("Must be able to lift 20 pounds", null);
+    check("close: a degree is not judged when yours is not saved", JAH.fit.requirement("Bachelor's degree in Finance", JAH.fit.background(prefs({ skills: "Excel" }))) === null);
+
+    const scoreOf = (title, text) => jobScore.score(listing(text, { title }), prefs({ titles: "Treasury Analyst", yearsWithout: "0", skills: "Excel\nPower BI" }), person);
+    const near = scoreOf("Cash Management Associate", "# What you will do\n- Track daily cash balances and fund accounts\n- Resolve exceptions with banks\n# Requirements\n- 0-1 years of experience\n- Bachelor's degree in Business\n- Exposure to payments or bank administration\n- Excel\n- Tableau");
+    const far = scoreOf("Product Designer", "# What you will do\n- Create wireframes and prototypes in Figma\n- Run visual design reviews\n# Requirements\n- 0-1 years of experience\n- A portfolio of product design work\n- Figma\n- Adobe Creative Suite");
+    check("close: similar work in other words is worth applying", near.score >= 75, near);
+    check("close: unrelated work stays at 30 or below", far.score <= 30 && far.unrelated, far);
+    const sales = part(scoreOf("Account Executive, Treasury", "# What you will do\n- Own a sales quota and close deals with prospects by cold calling\n- Lead business development"), "role");
+    const treasury = part(scoreOf("Treasury Associate", "# What you will do\n- Manage daily cash positions\n- Prepare bank reconciliations for month end"), "role");
+    check("close: a shared word in a sales title is not the same work", sales.fit < 0.45 && treasury.fit > 0.8, { sales, treasury });
+
+    const titled = (title) => part(scoreOf(title, "# Requirements\n- Excel"), "experience");
+    check("level: a senior title without years counts against a beginner", titled("Senior Treasury Analyst").fit === 0.15 && titled("Senior Treasury Analyst").weight === 15 && !titled("Senior Treasury Analyst").farShort, titled("Senior Treasury Analyst"));
+    check("level: a junior title without years suits a beginner", titled("Junior Treasury Analyst").fit === 1);
+    check("level: a plain title says nothing", titled("Treasury Analyst").fit === null);
   }
 
   // ---------- years from saved jobs ----------
@@ -285,6 +347,23 @@
       try { change(edit)(); } catch (error) { message = error.message; }
       check(`backup: rejects ${name}`, message.startsWith("Import rejected"), message);
     }
+  });
+
+  // ---------- found in the December review ----------
+  await attempt("review fixes", async () => {
+    const me = JAH.fit.background(prefs({ skills: "advanced excel\nTreasury" }), { ...storage.emptyData(), education: { ...storage.emptyData().education, degree: "Bachelor of Science", major: "Finance" } });
+    const met = (text) => JAH.fit.requirement(text, me)?.matches.map((item) => item.name);
+    same("fixed: a high degree of proficiency is not a diploma", [met("High degree of proficiency in Excel"), met("Bachelor's degree required")], [["Excel"], ["Degree"]]);
+    same("fixed: SWIFT and to react are not programming", [met("Experience with SWIFT wires"), met("Ability to react quickly to treasury requests")], [["Payments"], ["Treasury"]]);
+    same("fixed: small letters in your own skills box", [skills.readList("advanced excel").known, skills.readList("excel in teams").known], [["Excel"], []]);
+    const byTitle = (title, years) => part(jobScore.score(listing("About the job", { title }), prefs({ yearsWithout: years })), "experience").fit;
+    same("fixed: vice president, president and staff accountant", [byTitle("Assistant Vice President", "5"), byTitle("President", "5"), byTitle("Staff Accountant", "0")], [1, 0.15, null]);
+    same("fixed: Toronto, ON, CA is not California", [jobScore.placesIn("Toronto, ON, CA").map((one) => [one.city, one.state, one.us]), jobScore.placesIn("Toronto, ON; San Diego, CA").map((one) => [one.city, one.state, one.us])], [[["toronto", "", false]], [["toronto", "", false], ["san diego", "CA", true]]]);
+    const named = { ...storage.emptyData(), roleProfiles: [{ id: "r1", name: "Treasury Analyst", jobDescriptions: {} }] };
+    check("fixed: no target titles, so the role profile names count", /Treasury Analyst/.test(part(jobScore.score(listing("About", { title: "Treasury Analyst" }), prefs(), named), "role").reason));
+    await chrome.storage.session.set({ queueTabId: 7, "review:1": {} });
+    await storage.replaceAll(storage.emptyData(), []);
+    same("fixed: an import does not forget the open queue page", await chrome.storage.session.get(null), { queueTabId: 7 });
   });
 
   // ---------- preferences never reach a form ----------

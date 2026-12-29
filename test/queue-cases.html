@@ -45,9 +45,9 @@
     tabs: {
       onUpdated: event(listeners.updated), onRemoved: event(listeners.removed), onCreated: event(listeners.created),
       getCurrent: async () => ({ id: 999 }),
-      get: async (id) => ({ id, status: tabOf(id).status, windowId: 1 }),
+      get: async (id) => ({ id, status: tabOf(id).status, windowId: 1, ...(log.sameTabs ? { url: tabOf(id).url } : {}) }),
       reload: async (id) => { tabOf(id).frame.contentWindow.location.reload(); },
-      update: async (id) => { tabOf(id); log.activated.push(id); return { id, windowId: 1 }; },
+      update: async (id, { active }) => { tabOf(id); if (active) log.activated.push(id); return { id, windowId: 1 }; },
       remove: async (id) => { const tab = tabOf(id); log.closed.push(tab.url); tab.frame.remove(); tabs.delete(id); listeners.removed.forEach((tell) => tell(id)); },
       create: async ({ url }) => {
         const id = ++log.created;
@@ -100,7 +100,7 @@
 <script src="../content/account.js"></script>
 <script src="../lib/storage.js"></script>
 <script src="../lib/backup.js"></script>
-<script src="../lib/queueLinks.js"></script>
+<script src="../lib/queueLinks.js"></script><script src="../lib/sheet.js"></script><script src="../lib/applied.js"></script>
 <script>
 (async () => {
   const { storage, backup, queueLinks, account } = JAH;
@@ -162,6 +162,7 @@
     check("login is not in the data matched to forms", !JSON.stringify(await storage.getData()).includes("Made-up 1!"));
 
     // ---------- the queue, end to end ----------
+    localStorage.removeItem("queuePaused");
     const job = (n) => `https://acme${n}.wd1.myworkdayjobs.com/Jobs/job/Austin/Analyst_R${n}`;
     const site = (n, more) => { SITE[`${job(n)}/apply/applyManually`] = `queue-site.html?name=Analyst ${n}&${more}`; return job(n); };
     const list = [site(1, "start=account"), site(2, "start=account&slow=1"), site(3, "start=signin"), site(4, "start=info"), site(5, "start=account&terms=Send me text messages, I agree")];
@@ -169,11 +170,15 @@
     const load = () => new Promise((go) => {
       fetch("../queue/queue.html").then((r) => r.text()).then((html) => {
         queue.onload = () => { if (queue.contentDocument.getElementById("links")) go(); };
-        queue.srcdoc = html.replace("<head>", `<head><base href="${new URL("../queue/queue.html", location.href)}"><script>globalThis.chrome = parent.chrome;<\/script>`);
+        queue.srcdoc = html.replace("<head>", `<head><base href="${new URL("../queue/queue.html", location.href)}"><script>globalThis.chrome = parent.chrome; globalThis.fetch = (...ask) => parent.sheetFetch(...ask);<\/script>`);
       });
     });
+    window.sheetFetch = async () => { throw new TypeError("offline"); };
     await load();
     const q = (id) => queue.contentDocument.getElementById(id);
+    // Adds the links, then starts them.
+    const press = () => { q("start").click(); until(() => !q("go").hidden).then((there) => there && q("go").click()); };
+    const liOf = (url) => [...q("list").children].find((li) => li.dataset.url === url || li.dataset.url.startsWith(`${url}/apply`));
     const rows = () => [...q("list").children].map((li) => ({ state: li.className, text: li.textContent, title: li.querySelector("strong").textContent }));
     const row = (n) => rows().find((item) => item.title.startsWith(`Analyst ${n}`));
     await until(() => q("role").options.length);
@@ -184,10 +189,13 @@
 
     allow = false;
     q("start").click();
+    await until(() => rows().length === 5); await wait(300);
+    same("added links wait for you to start", [log.created, log.asked.length, rows().map((item) => item.state).join(), q("go").textContent], [0, 0, "held,held,held,held,held", "Start filling (5)"]);
+    q("go").click();
     await until(() => log.asked.length === 1); await wait(100);
-    same("nothing opens when Chrome access is refused", [log.created, rows().length], [0, 0]);
+    same("nothing opens when Chrome access is refused", [log.created, rows().map((item) => item.state).join()], [0, "held,held,held,held,held"]);
     allow = true;
-    q("start").click();
+    q("go").click();
     await until(() => log.created >= 1); await wait(50);
     same("four open at once, the fifth waits", [log.created, rows().filter((item) => item.state === "waiting").length], [4, 1]);
     same("Chrome is asked for Workday only", log.asked[1], ["https://*.myworkdayjobs.com/*"]);
@@ -250,7 +258,7 @@
     // Terms box, with the setting on.
     await storage.setTickConsent(true);
     q("links").value = site(6, "start=account") + "\n" + site(7, "start=account&terms=Send me text messages, I agree") + "\n" + list[0];
-    q("start").click();
+    press();
     await until(() => row(6)?.state === "you" && row(7)?.state === "you");
     const tabNamed = (n) => [...tabs.values()].find((tab) => tab.url.startsWith(job(n) + "/")).frame.contentDocument;
     same("terms ticked when allowed, marketing never", [tabNamed(6).getElementById("terms").checked, tabNamed(7).getElementById("terms").checked], [true, false]);
@@ -261,8 +269,8 @@
     const ME = "queue@example.com";
     const other = (host, view) => { const url = `https://${host}/job/${view.replace(/\W/g, "-")}`; SITE[url] = `any-site.html?view=${view}`; return url; };
     const added = [job(1), job(2), job(3), job(4), job(5), job(6), job(7)]; // the list keeps this order
-    const go = (...urls) => { added.push(...urls); q("links").value = urls.join("\n"); q("start").click(); };
-    const at2 = (url) => { const li = q("list").children[added.indexOf(url)]; const button = (name) => [...li.querySelectorAll("button")].find((node) => node.textContent === name); return li && { state: li.className, text: li.textContent, button }; };
+    const go = (...urls) => { added.push(...urls); q("links").value = urls.join("\n"); press(); };
+    const at2 = (url) => { const li = liOf(url); const button = (name) => [...li.querySelectorAll("button")].find((node) => node.textContent === name); return li && { state: li.className, text: li.textContent, button }; };
     const settled = (urls) => until(() => urls.every((url) => ["you", "ready"].includes(at2(url)?.state)), 30000);
     const pageAt = (url) => [...tabs.values()].find((tab) => tab.url === url).frame.contentWindow;
     const boxes = (page, ...ids) => ids.map((name) => page.document.getElementById(name)?.value);
@@ -311,6 +319,9 @@
     const B = { unknown: other("jobs.acme.com", "create"), job: other("careers.acme.com", "job"), both: other("c.icims.com", "both"), change: other("d.icims.com", "change"), pin: other("e.icims.com", "pin"), news: other("f.icims.com", "news") };
     go(...Object.values(B)); await settled([B.unknown, B.job, B.both, B.change]); await wait(1500);
     same("other: an unknown site gets no login until you say so", [boxes(pageAt(B.unknown), "pw", "mail"), Boolean(at2(B.unknown).button("Fill my login"))], [["", ""], true]);
+    const unknownTab = [...tabs.values()].find((tab) => tab.url === B.unknown).id;
+    const refused = await queue.contentWindow.JAH.filler.fillAccount(unknownTab, "jobs.acme.com", true).then(() => "", (error) => error.message);
+    same("other: an email page that turned into a password page gets nothing", [/now asks for a password/.test(refused), boxes(pageAt(B.unknown), "pw", "mail")], [true, ["", ""]]);
     at2(B.unknown).button("Fill my login")?.click();
     await until(() => boxes(pageAt(B.unknown), "pw2")[0]);
     same("other: then it is filled", boxes(pageAt(B.unknown), "mail", "pw", "pw2"), [ME, PW, PW]);
@@ -335,6 +346,11 @@
     same("other: nothing was ever pressed", [...tabs.values()].flatMap((tab) => tab.frame.contentWindow.__pressed), []);
     check("other: the password is never shown in the list", !q("list").textContent.includes(PW));
 
+    // The job page is closed first, then the form it opened: nothing is left to go back to.
+    for (const id of [opener, childId]) { tabs.get(id).frame.remove(); tabs.delete(id); listeners.removed.forEach((tell) => tell(id)); }
+    await until(() => at2(B.job).state === "closed", 3000);
+    same("other: both tabs closed is shown as closed", [at2(B.job).state, Boolean(at2(B.job).button("Open again"))], ["closed", true]);
+
     // ---------- Apply and Next pressed for you ----------
     await settled([blocked]);
     await storage.setProfileField("phone", "(312) 555-0100");
@@ -353,19 +369,20 @@
 
     // A question answered in the list, while other links are added.
     const W = site(20, "start=info&go=1");
-    added.push(W); q("links").value = W; q("start").click();
+    added.push(W); q("links").value = W; press();
     await settled([W]);
     const tab20 = tabNamed(20).defaultView;
     same("auto: Workday step with an open question is not moved on", [tab20.__view(), tab20.__pressed], ["info", []]);
-    const ask = () => at2(W) && q("list").children[added.indexOf(W)].querySelector("form.questions");
+    const ask = () => at2(W) && liOf(W).querySelector("form.questions");
     check("the question is shown in the list", ask()?.textContent.includes("Favorite color of our logo"), at2(W).text);
     const typed = ask()?.querySelector("input");
     typed.value = "Bl";
-    const before = JSON.stringify([...q("list").children].map((li) => li.textContent));
+    const others = (...not) => JSON.stringify([...q("list").children].filter((li) => !not.includes(li)).map((li) => li.textContent).sort());
+    const before = others();
     const X = other("g4.icims.com", "form&go=1");
     go(X); await settled([X]);
     check("adding a link keeps the other rows and what you are typing", ask()?.querySelector("input") === typed && typed.value === "Bl" && typed.isConnected &&
-      JSON.stringify([...q("list").children].slice(0, -1).map((li) => li.textContent)) === before);
+      others(liOf(X)) === before);
     same("the added link is filled", boxes(pageAt(X), "first"), ["Alexandra"]);
     typed.value = "Blue";
     ask().requestSubmit();
@@ -376,7 +393,7 @@
     // A reversed question answered in the list: the setting gets the opposite, and so does the page.
     const turned = site(21, "start=reversed");
     go(turned); await settled([turned]);
-    const reversed = q("list").children[added.indexOf(turned)].querySelector("form.questions");
+    const reversed = liOf(turned).querySelector("form.questions");
     const wasTravel = (await storage.getData()).profile.travel, wasAge = (await storage.getData()).sensitive.over18;
     const answers = [...reversed?.querySelectorAll("input, select") || []];
     answers.forEach((box) => { box.value = "No"; });
@@ -394,7 +411,7 @@
     close(W); await until(() => at2(W).state === "done");
     check("Submitted and closed is shown", at2(W).state === "done" && at2(W).text.includes("Submitted and closed"), at2(W).text);
     const count = log.created;
-    q("links").value = W; q("start").click(); await wait(500);
+    q("links").value = W; press(); await wait(500);
     same("a submitted job is not opened again", log.created, count);
     const Y = other("g5.icims.com", "job&go=1"); SITE[Y] = "queue-site.html?start=none";
     go(Y); await until(() => at2(Y)?.state === "submitted");
@@ -424,14 +441,14 @@
     // No password saved.
     await storage.setLoginField("password", "");
     added.push(job(8)); q("links").value = site(8, "start=account");
-    q("start").click();
+    press();
     await until(() => row(8)?.state === "you" || rows().some((item) => item.text.includes("Add your password")));
     check("no saved password: told, boxes left empty", rows().some((item) => item.text.includes("Add your password")) && tabNamed(8).getElementById("password").value === "", rows());
 
     // ---------- stuck steps: asked here, skipped, or set aside ----------
     q("auto").checked = true;
     const button = (url, name) => at2(url).button(name);
-    const formOf = (url) => q("list").children[added.indexOf(url)].querySelector("form.questions");
+    const formOf = (url) => liOf(url).querySelector("form.questions");
     const K = { list: other("k1.icims.com", "lists&go=1"), skip: other("k2.icims.com", "skippable&go=1"), no: other("k3.icims.com", "noskip&go=1"), pay: other("k4.icims.com", "pay&go=1"), twin: other("k5.icims.com", "noskip&go=1&b=1"), said: other("k6.icims.com", "unmarked&go=1") };
     go(...Object.values(K)); await settled(Object.values(K));
     const picker = formOf(K.list)?.querySelector("select");
@@ -453,6 +470,30 @@
     formOf(K.no).querySelector("input").value = "Moon"; formOf(K.no).requestSubmit();
     await until(() => [K.no, K.twin].every((url) => at2(url).state === "ready"));
     same("stuck: one answer moves every application that waits for it", [K.no, K.twin].map((url) => at2(url).state), ["ready", "ready"]);
+    // Answered once, for every application and every wording.
+    q("auto").checked = false;
+    const O = { a: other("o1.icims.com", "form&ask=Were you referred by a current Acme Associate?"), b: other("o2.icims.com", "form&ask=Were you referred to us by an employee?") };
+    go(...Object.values(O)); await settled(Object.values(O));
+    const once = () => q("once-form").querySelector('[name="profile.referred"]');
+    same("once: asked in both, and offered at the top without a choice made", [Object.values(O).every((url) => /referred/.test(formOf(url)?.textContent)), q("once").hidden, once()?.value], [true, false, ""]);
+    once().value = "No"; q("once-form").requestSubmit();
+    await until(() => Object.values(O).every((url) => boxes(pageAt(url), "asked")[0] === "No"));
+    same("once: one answer fills both wordings and is not offered again", [Object.values(O).map((url) => boxes(pageAt(url), "asked")[0]), Boolean(once())], [["No", "No"], false]);
+    await settled(Object.values(O));
+
+    // Paused: nothing opens, fills or is pressed until you go on.
+    q("auto").checked = true;
+    q("pause").click();
+    const madeBefore = log.created;
+    const P = other("p1.icims.com", "job&go=1");
+    go(P); await until(() => at2(P)?.state === "waiting"); await wait(1500);
+    same("pause: nothing opens", [log.created, /Paused/.test(at2(P).text), /^Paused/.test(q("summary").textContent), q("pause").textContent], [madeBefore, true, true, "Resume"]);
+    q("pause").click();
+    await until(() => log.created > madeBefore && pageAt(P)?.__pressed?.length); q("pause").click();
+    await wait(4000); const held = JSON.stringify(pressedIn(P)); await wait(4000);
+    same("pause: in the middle, no more buttons are pressed", [JSON.stringify(pressedIn(P)), at2(P).state === "ready"], [held, false]);
+    q("pause").click(); await settled([P]);
+    same("pause: goes on from there", [at2(P).state, pressedIn(P)], ["ready", ["Apply now", "Next", "Next", "Continue"]]);
     q("auto").checked = false;
 
     // ---------- your Google Sheet ----------
@@ -460,9 +501,10 @@
     check("without a sheet nothing is said about one", !/Google Sheet/.test(q("list").textContent), q("list").textContent);
     await chrome.storage.local.set({ sheet: { connected: true, url: "https://script.google.com/macros/s/x/exec", key: "k", name: "Made-up", source: "Company site", choices: {}, resumes: {} } });
     listeners.message.length = listeners.updated.length = listeners.removed.length = listeners.created.length = 0;
-    await load();
     const rowsSent = []; let online = true;
-    queue.contentWindow.fetch = async (url, { body }) => { if (!online) throw new TypeError("offline"); rowsSent.push(JSON.parse(body).row); return { json: async () => ({ ok: true, result: "added", row: 40 + rowsSent.length, left: [] }) }; };
+    let inSheet = [];
+    window.sheetFetch = async (url, { body }) => { if (!online) throw new TypeError("offline"); const { action, row } = JSON.parse(body); if (action === "list") return { json: async () => ({ ok: true, rows: inSheet }) }; rowsSent.push(row); return { json: async () => ({ ok: true, result: "added", row: 40 + rowsSent.length, left: [] }) }; };
+    await load();
     await until(() => /Made-up/.test(q("sheet-info").textContent)); await wait(1000);
     q("auto").checked = false; q("jump").checked = false; q("login").checked = false;
     const S = { workday: site(30, "start=info"), plain: other("s1.icims.com", "form&named=1"), dropped: other("s2.icims.com", "form"), closed: other("s3.icims.com", "form"), old: other("s4.icims.com", "form") };
@@ -481,12 +523,75 @@
     tabNamed(30).body.append("changed"); await wait(3000);
     same("sheet: added once", rowsSent.length, 2);
     online = false;
-    const L = other("s5.icims.com", "form&named=1"); go(L); await settled([L]); pageAt(L).__show("sent");
+    const L = other("s5.icims.com", "form&named=1"); go(L); await settled([L]);
+    check("applied: the same title at the same company stops before anything is filled", /already applied for/.test(at2(L).text) && /could be another opening/.test(at2(L).text) && boxes(pageAt(L), "first")[0] === "", [at2(L).text, boxes(pageAt(L), "first")]);
+    at2(L).button("Apply anyway")?.click(); await until(() => boxes(pageAt(L), "first")[0]); await settled([L]);
+    same("applied: Apply anyway goes on", boxes(pageAt(L), "first"), ["Alexandra"]);
+    pageAt(L).__show("sent");
     await until(() => at2(L).button("Try the sheet again"));
     check("sheet: offline is said, with a way to try again", /could not be reached/.test(at2(L).text), at2(L).text);
     online = true; at2(L).button("Try the sheet again").click();
     await until(() => rowsSent.length === 3 && /row 43/.test(at2(L).text));
     same("sheet: then it is added", [rowsSent.length, at2(L).state], [3, "submitted"]);
+
+    // ---------- order, retry, from the Review tab, applied before, Chrome closed ----------
+    const states = () => rows().map((item) => item.state);
+    const order = ["you", "ready", "filling", "opening", "waiting", "held", "submitted", "closed", "done"];
+    const ranks = [...q("list").children].filter((li) => !/set aside/.test(li.textContent)).map((li) => order.indexOf(li.className));
+    same("list: what needs you is on top", ranks, [...ranks].sort((a, b) => a - b));
+    check("list: a row says how far it is", /Step 1: .*\d+ filled/.test(at2(S.workday).text + rows().map((item) => item.text).join()), at2(S.workday).text);
+    const stuck = Number(/\d+/.exec(q("retry").textContent)), pressedBefore = pressedIn(G.agree).length;
+    q("retry").click();
+    await until(() => states().includes("filling")); await until(() => !states().includes("filling") && !states().includes("opening"), 60000);
+    same("retry: all stuck ones were tried, and are still there", [stuck > 0, at2(G.agree).state, pressedIn(G.agree).length], [true, "you", pressedBefore]);
+
+    const roleIds = (await storage.getData()).roleProfiles.map((role) => role.id);
+    const N = { fresh: other("r1.icims.com", "form"), old: other("r2.icims.com", "form&x=2") };
+    inSheet = [{ row: 9, role: "Cash Analyst", company: "Beta Inc.", date: "12/1/2026", stage: "Applied", link: `${N.old}?utm_source=x` }];
+    await chrome.storage.local.remove("sheetRows");
+    const inbox = (url, title) => JAH.applied.send({ ...queueLinks.read(url).links[0], roleId: roleIds[roleIds.length - 1], job: { title, company: "Beta" }, listing: { title, company: "Beta", score: 82 } });
+    same("review: a job is sent once", [await inbox(N.fresh, "Fund Accountant"), await inbox(N.old, "Cash Analyst"), await inbox(N.old, "Cash Analyst"), await inbox(L, "x")], ["added", "added", "listed", "listed"]);
+    const made = log.created;
+    listeners.message.length = listeners.updated.length = listeners.removed.length = listeners.created.length = 0;
+    await load(); await until(() => at2(N.old)?.text.includes("already applied")); await wait(300);
+    q("auto").checked = false; q("login").checked = false; q("jump").checked = false;
+    same("review: it waits in the queue, with its score and resume", [log.created, at2(N.fresh).state, /Score 82/.test(at2(N.fresh).text), liOf(N.fresh).querySelector("select").value], [made, "held", true, roleIds[roleIds.length - 1]]);
+    check("applied: warned from the sheet before anything opens", /You already applied for Cash Analyst at Beta Inc\. on 12\/1\/2026 \(row 9 of your Google Sheet\)/.test(at2(N.old).text), at2(N.old).text);
+    same("applied: Start filling leaves it out", q("go").textContent, "Start filling (1)");
+    const picked = liOf(N.fresh).querySelector("select");
+    picked.value = roleIds[0]; picked.dispatchEvent(new Event("change", { bubbles: true })); await wait(100);
+    same("resume: your choice is kept", (await chrome.storage.local.get("queue")).queue.find((item) => item.url === N.fresh).roleId, roleIds[0]);
+    q("go").click(); await settled([N.fresh]);
+    same("review: started when you say so", [log.created, boxes(pageAt(N.fresh), "first"), at2(N.old).state], [made + 1, ["Alexandra"], "held"]);
+
+    const again = async () => {
+      await chrome.storage.session.clear();
+      listeners.message.length = listeners.updated.length = listeners.removed.length = listeners.created.length = 0;
+      await load(); await until(() => rows().length); await wait(1500);
+      q("auto").checked = false;
+    };
+    log.sameTabs = true;
+    await again();
+    same("extension reloaded: open tabs are carried on with", [log.created, at2(N.fresh).state, Boolean(at2(N.fresh).button("Go to tab"))], [made + 1, "you", true]);
+    log.sameTabs = false;
+
+    const open = log.created, total = rows().length;
+    await chrome.storage.session.clear();
+    listeners.message.length = listeners.updated.length = listeners.removed.length = listeners.created.length = 0;
+    await load(); await until(() => rows().length); await wait(1500);
+    same("Chrome closed: the list is back and nothing opens by itself", [log.created, states().every((state) => ["held", "closed", "done"].includes(state)), rows().length <= total && at2(N.fresh).state], [open, true, "held"]);
+    check("Chrome closed: it says where you were", /Chrome was closed at/.test(at2(N.fresh).text), at2(N.fresh).text);
+    q("auto").checked = false;
+    at2(N.fresh).button("Start").click();
+    await until(() => log.created === open + 1); await settled([N.fresh]);
+    same("Chrome closed: starts again when you say so", at2(N.fresh).state, "you");
+
+    const sentId = [...tabs.values()].filter((tab) => tab.url === N.fresh).pop().id;
+    listeners.message.forEach((tell) => tell({ type: "jah-stage", stage: "submit-pressed" }, { id: "test", tab: { id: sentId }, frameId: 0 }, () => {}));
+    tabs.get(sentId).frame.remove(); tabs.delete(sentId); listeners.removed.forEach((tell) => tell(sentId));
+    await until(() => at2(N.fresh).state === "closed");
+    at2(N.fresh).button("Open again").click(); await wait(500);
+    same("Submit was pressed before: opening it again asks first", [log.created, at2(N.fresh).state, /pressed Submit on this one/.test(at2(N.fresh).text), Boolean(at2(N.fresh).button("Apply anyway"))], [open + 1, "held", true, true]);
   } catch (error) {
     check("the checks ran to the end", false, error.stack);
   }
