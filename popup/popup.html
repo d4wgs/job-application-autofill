@@ -26,6 +26,12 @@
         <p id="review-basis" class="reason"></p>
         <p id="review-interns" class="reason"></p>
       </div>
+      <p id="review-applied" role="status"></p>
+      <div id="review-queue">
+        <p id="review-low" class="reason"></p>
+        <label id="review-pick">Resume <select id="review-role"></select></label>
+        <button type="button" id="review-add">Add to queue</button>
+      </div>
       <ul id="review-dealbreakers"></ul>
       <dl id="review-facts"></dl>
       <ul id="review-warnings"></ul>
@@ -104,9 +110,10 @@
   <script src="../content/engine.js"></script>
   <script src="../lib/jobReview.js"></script>
   <script src="../lib/skills.js"></script>
-  <script src="../lib/jobScore.js"></script>
+  <script src="../lib/fit.js"></script><script src="../lib/jobScore.js"></script>
   <script src="../lib/filler.js"></script>
   <script src="../lib/sheet.js"></script>
+  <script src="../lib/queueLinks.js"></script><script src="../lib/applied.js"></script>
   <script src="popup.js"></script>
   <script src="review.js"></script>
 </body>

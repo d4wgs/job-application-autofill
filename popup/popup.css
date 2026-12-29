@@ -54,6 +54,33 @@ button:disabled {
   cursor: default;
 }
 
+#review-applied {
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: #eef1f5;
+}
+
+#review-applied.warning {
+  font-weight: 600;
+  color: #6b4b00;
+  background: #fff3d1;
+}
+
+#review-applied.repeat {
+  font-weight: 600;
+  color: #8c1d18;
+  background: #fdeceb;
+}
+
+#review-queue select {
+  width: 100%;
+}
+
+#review-queue button {
+  width: 100%;
+  margin-top: 8px;
+}
+
 #resume-name {
   overflow-wrap: anywhere;
 }

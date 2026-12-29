@@ -126,6 +126,15 @@
     renderResults(currentReport);
   }
 
+  // The job you just filled, if you applied for it before.
+  async function warnIfApplied() {
+    const report = currentReport;
+    if (!report?.job?.title && !report?.url) return;
+    const { records } = await JAH.applied.load({ maxAge: 600000 });
+    const hit = JAH.applied.find({ url: report.url, title: report.job?.title, company: report.job?.company }, records);
+    if (JAH.applied.isRepeat(hit) && currentReport === report) showMessage(JAH.applied.describe(hit), true);
+  }
+
   async function fillAccount() {
     const { kind, items } = await JAH.filler.fillAccount((await activeTab()).id);
     const left = items.filter((item) => item.status === "review" || item.status === "failed");
@@ -386,6 +395,7 @@
     try {
       await autofill();
       showMessage("");
+      warnIfApplied().catch(() => {}); // a warning only: the filling is done
     } catch (error) {
       showMessage(error.message || "Something went wrong.", true);
     } finally {
@@ -493,5 +503,5 @@
     .catch((error) => showMessage(error.message, true));
 
   // For popup/review.js. `ready` settles once any saved Autofill results are shown.
-  JAH.popup = { CONTENT_FILES, activeTab, element, bestJob, renderRoles, ready, hasResults: () => Boolean(currentReport) };
+  JAH.popup = { CONTENT_FILES, activeTab, openQueue, element, ready, hasResults: () => Boolean(currentReport) };
 })();

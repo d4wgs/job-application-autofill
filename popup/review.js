@@ -41,6 +41,17 @@
     $("review-message").textContent = text;
     $("review-message").classList.toggle("error", Boolean(isError));
     $("review-message").hidden = !text;
+    document.querySelectorAll(".open-frame").forEach((button) => button.remove());
+  }
+
+  // The listing may sit in a part of the page that comes from another site, which can only be
+  // read once it is open in its own tab.
+  function offerFrames(frames) {
+    $("review-message").after(...frames.map(({ host, url }) => {
+      const button = element("button", { type: "button", className: "open-frame", textContent: `Open the part from ${host}` });
+      button.addEventListener("click", () => chrome.tabs.create({ url }));
+      return button;
+    }));
   }
 
   function fact(name, values, notes = []) {
@@ -85,8 +96,9 @@
 
     const sum = `${result.pointsUsed} of ${result.weightUsed} points`;
     $("review-basis").textContent = `Based on ${known} of ${total} parts. ` + (score === null
-      ? "A score needs at least two, one of them experience or skills. See below for what is missing."
+      ? "A score needs at least two, one of them experience or requirements. See below for what is missing."
       : dealbreakers.length ? `Kept at 20 or below by a dealbreaker (${sum}).`
+      : result.unrelated ? `Kept at 30 or below: the work is unlike anything in your background (${sum}).`
       : result.farShort ? `Kept below 50: it asks for over two years more than you have (${sum}).` : `${sum}.`);
     $("review-interns").textContent = withInternships
       ? `With your internships counted (${withInternships.years} ${withInternships.years === 1 ? "year" : "years"}): ${withInternships.score}. The listing does not say if they count.`
@@ -106,16 +118,92 @@
     ));
   }
 
+  // ---------- applied before, and the queue ----------
+
+  const QUEUE_SCORE = 75; // "Worth applying"
+  let shown = null; // { review, score }
+
+  // Your Google Sheet can take a few seconds, so the review is on screen first.
+  async function checkApplied(review) {
+    const box = $("review-applied");
+    box.className = "";
+    box.textContent = "Checking whether you applied before...";
+    let text, look = "";
+    try {
+      const { records, connected, problem } = await JAH.applied.load();
+      const hit = JAH.applied.find({ url: review.url, title: review.job.title, company: review.job.company }, records);
+      look = JAH.applied.isRepeat(hit) ? "repeat" : hit ? "warning" : "";
+      const places = connected && !problem ? "your Google Sheet, tracker or queue" : "your tracker or queue";
+      text = [JAH.applied.describe(hit) || `Not found in ${places}.`, problem || (connected ? "" : "Connect your Google Sheet in settings to check that too.")].filter(Boolean).join(" ");
+    } catch (error) {
+      text = `Could not check whether you applied before. ${error.message}`;
+      look = "warning";
+    }
+    if (shown?.review !== review) return; // another listing by now
+    box.className = look;
+    box.textContent = text;
+    if (look === "repeat" && !$("review-add").dataset.done) $("review-add").textContent = "Add to queue anyway";
+  }
+
+  // The profile whose name shares the most words with the job title; otherwise the one in use.
+  function bestRole(title, data) {
+    const words = (text) => new Set(String(text || "").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
+    const wanted = words(title);
+    const active = data.roleProfiles.find((role) => role.id === data.activeRoleProfileId) || data.roleProfiles[0];
+    const shares = (role) => [...words(role.name)].filter((word) => wanted.has(word)).length;
+    return data.roleProfiles.reduce((best, role) => (shares(role) > shares(best) ? role : best), active);
+  }
+
+  function renderQueue(review, score, data) {
+    shown = { review, score };
+    const good = score !== null && score >= QUEUE_SCORE;
+    const roles = data.roleProfiles;
+    $("review-low").textContent = !roles.length ? "Create a role profile in settings to add jobs to the queue."
+      : good ? "" : `Only jobs scoring ${QUEUE_SCORE} or more can be added to the queue from here.`;
+    $("review-low").hidden = good && roles.length > 0;
+    $("review-pick").hidden = $("review-add").hidden = !good || !roles.length;
+    $("review-role").replaceChildren(...roles.map((role) => element("option", { value: role.id, textContent: `${role.resume?.filename || "No resume"} (${role.name})` })));
+    if (roles.length) $("review-role").value = bestRole(review.job.title, data).id;
+    $("review-role").disabled = false;
+    $("review-add").textContent = "Add to queue";
+    delete $("review-add").dataset.done;
+    checkApplied(review);
+  }
+
+  async function addToQueue() {
+    if ($("review-add").dataset.done) return popup.openQueue();
+    const { review, score } = shown;
+    const { links, skipped } = JAH.queueLinks.read(review.url);
+    if (!links.length) throw new Error(`This page can't be queued: it is ${skipped[0]?.problem || "not a job link"}.`);
+    const { title = "", company = "" } = review.job;
+    const answer = await JAH.applied.send({ ...links[0], roleId: $("review-role").value, job: title ? { title, company } : null, listing: { title, company, score } });
+    showMessage(answer === "listed" ? "This job is already in the queue." : "Added to the queue. Nothing starts until you press Start filling there.");
+    $("review-add").dataset.done = "1";
+    $("review-add").textContent = "Open the queue";
+    $("review-role").disabled = true;
+  }
+
+  $("review-add").addEventListener("click", async () => {
+    $("review-add").disabled = true;
+    try {
+      await addToQueue();
+    } catch (error) {
+      showMessage(error.message || "Something went wrong.", true);
+    } finally {
+      $("review-add").disabled = false;
+    }
+  });
+
   // The score is worked out each time from your current preferences, never saved.
   function render(review, data) {
     $("review").hidden = !review;
     if (!review) return;
     const { job } = review;
-    const roleNames = data.roleProfiles.map((role) => role.name).join("\n");
-    const result = jobScore.score(job, { ...data.review, titles: data.review.titles.trim() || roleNames });
+    const result = jobScore.score(job, data.review, data);
 
     $("review-title").textContent = job.title || "Job title not listed";
     renderScore(result);
+    renderQueue(review, result.score, data);
     const pay = job.salaries.map((salary) => jobReview.salaryText(salary) + (salary.label ? ` (${salary.label})` : ""));
     $("review-facts").replaceChildren(
       ...fact("Company", [job.company]),
@@ -164,6 +252,7 @@
     const key = reviewKey(tab.id);
     await chrome.storage.session.remove(key);
     render(null);
+    shown = null;
 
     const target = { tabId: tab.id, allFrames: true };
     let frames;
@@ -182,14 +271,15 @@
     const found = jobs.find((frame) => frame === top) || jobs.sort((a, b) => b.result.lines.length - a.result.lines.length)[0];
     if (!found) {
       const status = ["list", "form"].find((name) => read.some((frame) => frame.result.status === name)) || "none";
-      const blocked = [...new Set(read.flatMap((frame) => frame.result.blockedFrames))];
-      throw new Error(PROBLEMS[status] + (status !== "list" && blocked.length ? ` Part of the page comes from ${blocked.join(", ")} and can't be read here. Open that page directly.` : ""));
+      const frames = status === "list" ? [] : [...new Map(read.flatMap((frame) => frame.result.otherFrames || []).map((frame) => [frame.host, frame])).values()].slice(0, 2);
+      const error = new Error(PROBLEMS[status] + (frames.length ? " Part of this page comes from another site. If the listing is in that part, open it in its own tab and review it there." : ""));
+      error.frames = frames;
+      throw error;
     }
 
     const review = {
       time: Date.now(),
       url: found.result.url,
-      frameId: found.frameId,
       documentId: found.documentId,
       pageTitle: found.result.pageTitle,
       textFrom: found.result.textFrom,
@@ -232,6 +322,7 @@
       showMessage("");
     } catch (error) {
       showMessage(error.message || "Something went wrong.", true);
+      if (error.frames) offerFrames(error.frames);
     } finally {
       $("review-job").disabled = false;
     }
