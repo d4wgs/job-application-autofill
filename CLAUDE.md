@@ -16,9 +16,10 @@ README.md is user-facing docs: read only the section you need, not the whole fil
 - `content/controls.js` — fill/verify per field kind (text, select, combo, radio, boxes, checkbox, Yes/No choice, rich) for any ATS
 - `content/audit.js` — read-only Field audit (popup button → JSON in Downloads\Job Applications\Field audits); `uncovered` = unrecognized widgets
 - `content/adapters/workday.js` (main platform), `greenhouse.js`, `paylocity.js`, `generic.js`
-- `content/jobReader.js` — read-only; returns a listing's lines and raw facts (Workday, Greenhouse, `JobPosting` block, any page)
-- `lib/jobReview.js` — pure `parse(raw)` → facts; blank means "Not listed"; keeps source sentences
-- `lib/jobScore.js` — pure `score(job, prefs)` → score, parts with reasons, dealbreakers; `WEIGHTS` at the top
+- `content/jobReader.js` — read-only; returns a listing's lines and raw facts (Workday, Greenhouse, `JobPosting` block or tags, any page: `oneListing` finds the job beside a list, `employer` / `placesNear` name what the page does not label)
+- `lib/jobReview.js` — pure `parse(raw)` → facts, `requirements`, `duties`; blank means "Not listed"; keeps source sentences
+- `lib/jobScore.js` — pure `score(job, prefs, saved)` → score, parts with reasons, dealbreakers; `WEIGHTS` at the top; `saved` = `getData()` (experience, education)
+- `lib/fit.js` — how close a requirement, the duties or a title is to the user's background: `AREAS` (kinds of work), `LINKS` (how related), `KINDS` (tools). Load it after `skills.js`, before `jobScore.js`
 - `lib/filler.js` — runs the filler in a tab (`autofill`, `fillAccount`) and `CONTENT_FILES`; shared by popup and queue
 - `queue/` — full-page application queue: opens links in tabs, fills each step; `lib/queueLinks.js` reads the pasted links
 - `content/account.js` — Create Account / Sign In on any site (own reader for Workday); the only place a password is filled
@@ -26,9 +27,13 @@ README.md is user-facing docs: read only the section you need, not the whole fil
 - `content/advance.js` — the only file that presses a page's Apply, Next / Save and Continue, Create Account or Sign In; queue only. Never Apply once a form was filled
 - `JAH.sleep` / `JAH.later` (`dom.js`) — use these, not `setTimeout`, in content files: hidden tabs are timed by the queue page (`queue/timer.js`)
 - Everyday questions with one answer in settings (`profile`) are topics in `questions.js`; other `questionPatterns` are in `fieldMap.js`
+- A new everyday question needs: a topic, its key in `storage.js`, a box in `options.html` and a line in `ONCE` (`queue.js`). `onlyNo` topics never pass on a Yes
+- Pause in the queue: `await gate()` before anything opens, fills or is pressed
 - `lib/sheet.js` — submitted applications → the user's Google Sheet; holds the Apps Script they paste in, an outbox, and its own storage keys outside `getData()`
+- `lib/applied.js` — "applied before" check (pure `find` / `describe`, `load` reads sheet, tracker, queue) and the inbox from Review job to the queue. Warns only; the queue stops for `isRepeat`
+- The queue list is in `storage.local` (`queue`), outside `getData()`; rows start as `held` and open only on the user's press
 - Queue questions: `engine.askOf` says what may be asked (`ask`), `filler.autofill(tab, role, { told, ask })` fills typed answers once, `engine.peek` reads closed lists; `JAH.questions.short` shortens
-- `JAH.focus` / `JAH.patience` (`dom.js`) — use these to focus a box or wait for a list: background tabs get no focus events and slow timers
+- `JAH.focus` / `JAH.patience` / `JAH.waitFor` (`dom.js`) — use these to focus a box or wait for a list: background tabs get no focus events and slow timers
 - `lib/skills.js` — skill vocabulary and aliases for the score
 - Review preferences live in the `review` storage section, never in `profile`, so they can't reach a form
 - `popup/` — toolbar popup; `review.js` is the Review job tab

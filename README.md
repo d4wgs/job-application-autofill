@@ -67,8 +67,9 @@ arrives as one line. Text without bullets is filled exactly as typed.
 ## Common questions
 
 Many employers ask the same things in different words: non-compete agreements, relatives who work
-there, relocating, working on site, travel, opting out of AI in hiring, and being contacted about
-other jobs. Answer each once under **Common questions** in settings and it is used whatever the
+there, relocating, working on site, travel, opting out of AI in hiring, being contacted about
+other jobs, being referred, meeting the minimum qualifications, contacting your current employer, past dismissals, exclusion from
+federal programs, a professional license and references. A Yes to dismissals or exclusion is left for you to explain. Answer each once under **Common questions** in settings and it is used whatever the
 wording or company name. An empty one is left for you.
 
 ### Questions worded the other way round
@@ -101,7 +102,8 @@ block for your saved school.
 By default the extension leaves sensitive questions for you. Under **Sensitive answers** you
 can save one answer each for: work authorization, identity/work-authorization verification,
 visa sponsorship, 18 or older, Armed Forces service, veteran status, race/ethnicity,
-Hispanic or Latino, gender, disability, and your U.S. work authorization status (for lists that
+Hispanic or Latino, gender, transgender, sexual orientation, pronouns, disability, background check,
+drug screen, and your U.S. work authorization status (for lists that
 ask for "U.S. Citizen" and the like instead of Yes or No). Reversed wordings get the opposite answer
 (see Common questions above). Wordings your answer may not fit, such as whether you can do
 the job with an accommodation, are left for you. A question is answered only when its box has an
@@ -143,13 +145,23 @@ listed in the results so you can read it before you submit.
 
 ## Review a job before applying
 
-1. Open the job's own page (not a search page, not the application form).
+1. Open the job, on any site: Workday, Greenhouse, Lever, Ashby, SmartRecruiters, a company's own career page and
+   so on. A results list with one job open beside it works too; a plain list of jobs or an application form does not.
 2. Click the extension icon (it opens on **Review job**) and click **Review this listing**.
 
 It shows the title, company, location, work arrangement, salary and years of experience,
 then warnings (no visa sponsorship, a licence, a graduation window, commission-only pay,
 a closed listing) and the required and preferred qualifications. It also says whether the
 listing counts internships as experience.
+
+If the listing sits in a part of the page that comes from another site, the popup offers to open that part in its
+own tab. Review it there.
+
+**Applied before?** It then compares the job with your Google Sheet, your tracker and the queue, by link, or by company
+and title. A red box means you already applied, with the date, row and stage. A yellow one means you started it, or
+applied for a job with a close title. The same title with a different link could be another opening, and it says so.
+
+**Add to queue** appears for jobs scoring 75 or more. Choose the resume first. The job waits in the queue until you start it.
 
 ### The score
 
@@ -158,25 +170,29 @@ Fill in **Job review preferences** in settings to get a score from 1 to 100. 75 
 
 | Part | Points | How it is judged |
 | --- | --- | --- |
-| Experience | 35 | Years required against yours: full points if you meet it (or are within three months), 80% up to one year short, 40% up to two, 10% beyond |
-| Skills | 35 | Share of the listing's recognised skills you have; required ones count double. Weighs less when fewer than four are recognised |
-| Salary | 15 | Middle of the range: half at your lowest, full at your target, 30% if only the upper part reaches your lowest, nothing if even the top is below it |
+| Experience | 30 | Years required against yours: full points if you meet it (or are within three months), 80% up to one year short, 40% up to two, 10% beyond. When no years are given, a title like "Senior" or "Junior" is used instead, for half the points |
+| Requirements | 30 | How close each requirement is to your skills, saved jobs and education. Required ones count double, a degree counts half. Weighs less when fewer than four can be compared |
+| Kind of work | 20 | How close the duties are to work you have done, and the title to your target titles |
+| Salary | 10 | Middle of the range: half at your lowest, full at your target, 30% if only the upper part reaches your lowest, nothing if even the top is below it |
 | Location | 10 | Both the place and the work arrangement must suit you |
-| Role | 5 | How closely the title matches one of your target titles |
 
-The weights suit listings you have already filtered by seniority and work arrangement, and whose
-titles you picked yourself.
+**Similar counts, not only the same words.** The score knows about 55 kinds of work and how related they are, so reconciling
+bank accounts earns most of the points for "resolve trade breaks", and Power BI most of those for Tableau. Under
+Requirements it lists what is **Strong**, **Close** (and what of yours it was compared with) and a **Gap**.
+Requirements it cannot compare, such as "strong communicator", are left out. It uses the descriptions of your saved
+jobs, so the more those say, the better it judges.
 
+- When both the requirements and the work are unlike anything you have done, the score stays at **30 or below**.
 - A listing that asks for over two years more than you have stays **below 50**.
 - A part the listing or your settings do not cover is left out and the rest is scaled up, so
   missing information never lowers the score. The popup says how many parts were used.
-- There is no score with fewer than two parts, or without experience or skills.
+- There is no score with fewer than two parts, or without experience or requirements.
 - A **dealbreaker** you ticked keeps the score at 20 or below and is named at the top.
 - When a listing does not say whether internships count, the score leaves them out, and the
   score with them is shown beside it.
-- The score matches words, not meaning. A "Senior" title, for example, only costs points when
-  the listing gives its required years. Weights are at the top of `lib/jobScore.js`; skills are in
-  `lib/skills.js`.
+- It is a set of written rules, not AI, so it can miss an unusual wording. Weights are at the top of `lib/jobScore.js`,
+  kinds of work and how related they are in `lib/fit.js`, tools in `lib/skills.js`.
+- Your work experience and education are compared inside the extension and never sent to the page.
 - Preferences are saved apart from your profile, never put in a form, and included in backups.
   Each review is scored again with your current preferences when the popup opens.
 
@@ -216,23 +232,34 @@ Old results are removed when the page reloads or its address changes.
 ### Fill several applications at once
 
 1. Click the extension icon, then **Fill several applications**. A full page opens; keep it open.
-2. Paste job links, one per line (20 at most), pick a role profile and click **Add to queue**.
-   The first time, Chrome asks for access to those sites.
-3. Each link opens in its own tab and fills at the same time as the others (2, 4 or 6 at once).
+2. Paste job links, one per line (20 at most), pick a resume and click **Add to queue**, or add jobs from
+   **Review job**. Nothing opens yet, and each row lets you change its resume.
+3. Click **Start filling**, or **Start** on one row. The first time, Chrome asks for access to those sites. Each link opens in its own tab and fills at the same time as the others (2, 4 or 6 at once).
    The list shows which ones need you, and so does the number on the extension icon.
 4. A step with nothing left to answer is moved on for you (Apply, Next, Save and Continue), up to
    the last page. When something is missing, the list asks you a short version of the question,
    with the page's own choices. Your answer goes into the form and the application carries on.
 5. Check each application marked **Ready to submit**, then submit it yourself.
 
+**Answer common questions once** (above the list) shows the ones you have no answer for yet. Fill it in and the queue
+stops asking them, whatever the wording. More than three questions on one row stay folded until you click them.
+
+**Pause** stops the queue: no new tabs, no filling, no buttons pressed. A step being filled at that moment is finished
+first. It stays paused, also after closing the page, until you press **Resume**.
+
 | State | Meaning |
 | --- | --- |
+| Not started | Waits until you press Start |
 | Needs you | A question, a login or a page it could not handle |
 | Ready to submit | The last page, or a one-page form with everything required filled |
 | Submitted | The site showed its confirmation, or said you had already applied |
 | Submitted and closed | The same, and you closed the tab |
 | Tab closed | Closed before a confirmation was seen |
 
+- **Applied before:** each row is compared with your sheet, tracker and queue. **Start filling** leaves out a job you
+  already applied for; **Apply anyway** on its row opens it. A pasted link may show its title only once it is open: then
+  it stops there and asks you. Workday addresses name the employer in short, so there a match by title is only a remark.
+- What needs you is at the top. **Retry all stuck** tries those again that do not wait for an answer, a login or access.
 - **What is saved:** an answer to a new question is saved, and other applications waiting for it
   carry on too. One marked "Used for this application only" is not saved.
 - **Only in the tab:** salary, criminal history, date of birth, terms, files and sensitive
@@ -241,7 +268,7 @@ Old results are removed when the page reloads or its address changes.
   site allows it. **Come back later** sets an application aside without holding up the others.
 - Things to come back to (skipped answers, values that differ from your profile) do not stop a step.
   They are named under the application before you submit.
-- Add more links at any time. They join the end of the list; nothing already there changes.
+- Add more links at any time. Nothing already in the list changes.
 - When a page refuses a phone number, ZIP code or web address, its other usual formats are tried once.
 
 - Works with any employer or hiring site. Workday, Lever and Ashby links go straight to the
@@ -256,7 +283,8 @@ Old results are removed when the page reloads or its address changes.
   while "Create accounts and sign in for me" is on (it is, unless you switch it off). To press Apply
   and Next yourself too, switch off "Press Apply and Next for me". Answers on steps it moves past are not checked
   by you, so use the last page to read them all.
-- Refreshing or reopening the queue page keeps the list until Chrome closes. A step already
+- The list is kept when Chrome closes. Unfinished applications come back as **Not started**, and starting one opens it
+  from the beginning; what the site saved for you may still be there. A step already
   filled is not filled again unless you reload its tab or click **Fill again**.
 - Tabs stay in the background unless you switch on "open an application as soon as it needs
   something I can't answer here".
@@ -419,7 +447,8 @@ added. If you pressed Submit and closed the tab before a confirmation was seen, 
 5. Paste the **Web app URL** into settings and click **Connect**.
 
 "Anyone" means the address answers without a Google sign-in. Without the private key the script
-does nothing; with it, it can only add applications and read the dropdown choices.
+does nothing; with it, it can only add applications, read the dropdown choices, and read each row's role, company, date,
+stage and link for the "applied before" check. A copy of those is kept on this computer until you disconnect.
 
 **Columns**, found by their headings in row 1 (**Role**, **Company Name** and **Apply Date** are
 required). Role, company, date and **Posting Link** come from the application. **Role Category**
@@ -451,8 +480,8 @@ down. Other columns (referral, response, stage, interviews) are left alone.
      (many job sites publish one for Google's job search). A page listing several jobs is
      ignored, because it is not one job.
 
-   If the page shows neither a company nor a title, the tab's title is saved as the job
-   title and a form opens so you can correct it. Otherwise click **Edit saved details** if
+   If the page does not show both a company and a title, a form opens so you can add what is
+   missing. With neither, the tab's title is saved as the job title. Otherwise click **Edit saved details** if
    you want to change anything.
 3. Status starts at **Saved**. Saving does not mean you applied, and autofill never
    changes the status. After you submit, change it to **Applied** yourself (in the popup's
@@ -571,6 +600,7 @@ python test/automated/test_widgets.py
 python test/automated/test_paylocity.py
 python test/automated/test_audit.py
 python test/automated/test_rules.py
+python test/automated/test_prefill.py
 ```
 
 `test_widgets.py` fills `test/widgets.html`, one form with stand-ins for the field styles
@@ -651,11 +681,13 @@ is a short real example.
 | `lib/tracker.js` | Turns tracker entries into a safe CSV file |
 | `lib/excel.js` | Builds the tracker's `.xlsx` file and writes it to Downloads |
 | `lib/sheet.js` | Adds submitted applications to your Google Sheet; holds the script you paste into it |
+| `lib/applied.js` | Compares a job with your sheet, tracker and queue; hands reviewed jobs to the queue |
 | `lib/fieldMap.js` | Label synonyms and the never-fill and sensitive word lists |
 | `lib/questions.js` | Works out what a Yes/No question really asks, however it is worded |
 | `lib/choices.js` | Matches your degree and language levels to a list that words them differently |
 | `lib/jobReview.js` | Turns a listing's text into facts (years, salary, arrangement, warnings) |
 | `lib/jobScore.js` | Scores those facts against your job review preferences, with reasons |
+| `lib/fit.js` | How close a requirement, the duties or a title is to your background |
 | `lib/skills.js` | Skills the score knows, and other ways listings write them |
 | `content/jobReader.js` | Reads the job listing on the page, for the Review job tab |
 | `content/engine.js` | Matching, safety decisions, filling and checking |
@@ -731,7 +763,8 @@ forms, sometimes before you press Submit.
 - The sensitive-question check works from word lists. Unusual wording can slip through,
   and some harmless questions are held back. Only saved answers and profile values can
   ever be entered, so always check the form before submitting.
-- Frames embedded from other websites (except Greenhouse) cannot be filled.
+- From the popup, frames embedded from other websites (except Greenhouse) cannot be filled. The
+  queue can fill them once you have clicked **Allow access**.
 - Fields inside closed "shadow DOM" components are not detected (open ones are).
 - Fields that appear after you click Autofill need another click.
 - A multi-step form that changes without changing its address may still show old results.
