@@ -10,8 +10,8 @@
 <body>
   <header>
     <h1>Application queue</h1>
-    <p>Paste several job links. Each opens in its own tab and fills in at the same time as the others.
-      Keep this page open while you work.</p>
+    <p>Add jobs here or from the Review job tab, then press Start filling. Each opens in its own tab and fills in at the
+      same time as the others. Keep this page open while you work.</p>
   </header>
 
   <p id="status" role="status" aria-live="polite"></p>
@@ -26,9 +26,9 @@
       </label>
       <p class="hint">Works with any employer or hiring site: Workday, Greenhouse, ADP, iCIMS, Oracle, company pages and more.
         Paste the employer's own link, not a LinkedIn or Handshake one. Chrome asks once for access to each new site.
-        You can add more links at any time: they join the list below and the others carry on.</p>
+        Nothing opens until you press Start filling, and you can add more at any time.</p>
       <div class="row">
-        <label>Role profile <select id="role"></select></label>
+        <label>Resume <select id="role"></select></label>
         <label>Fill at the same time
           <select id="at-once"><option>2</option><option selected>4</option><option>6</option></select>
         </label>
@@ -41,14 +41,27 @@
       <ul id="skipped" class="hint"></ul>
     </section>
 
+    <section id="once" aria-labelledby="once-heading" hidden>
+      <details>
+        <summary id="once-heading"></summary>
+        <p class="hint">Employers ask these in many different words. One answer here is used for all of them, now and later. Leave
+          any empty to be asked when it comes up. Only answer what is true: they go into real applications. Change them any time in settings.</p>
+        <form id="once-form"></form>
+      </details>
+    </section>
+
     <section aria-labelledby="list-heading">
       <h2 id="list-heading">Applications</h2>
       <div class="row">
         <p id="summary">Nothing here yet.</p>
+        <button type="button" id="go" class="primary" hidden>Start filling</button>
+        <button type="button" id="pause" hidden>Pause</button>
+        <button type="button" id="retry" hidden>Retry all stuck</button>
         <button type="button" id="next" hidden>Go to the next one that needs me</button>
         <button type="button" id="clear" hidden>Clear closed ones</button>
       </div>
       <p id="sheet-info" class="hint"></p>
+      <p id="sheet-problem" class="hint"></p>
       <ul id="list"></ul>
       <p class="hint">You always press Submit yourself, and do robot checks and email confirmations. What the extension
         cannot answer is asked here, in the list. "Skip this step for now" tries the page's Next button without an answer:
@@ -61,8 +74,9 @@
   <script src="../content/engine.js"></script>
   <script src="../lib/filler.js"></script>
   <script src="../lib/queueLinks.js"></script>
-  <script src="../lib/jobReview.js"></script><script src="../lib/skills.js"></script><script src="../lib/jobScore.js"></script>
+  <script src="../lib/jobReview.js"></script><script src="../lib/skills.js"></script><script src="../lib/fit.js"></script><script src="../lib/jobScore.js"></script>
   <script src="../lib/sheet.js"></script>
+  <script src="../lib/applied.js"></script>
   <script src="queue.js"></script>
 </body>
 </html>

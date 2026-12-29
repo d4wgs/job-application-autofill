@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  const { storage, filler, queueLinks, sheet } = globalThis.JAH;
+  const { storage, filler, queueLinks, sheet, applied } = globalThis.JAH;
   const $ = (id) => document.getElementById(id);
 
   const NO_FORM_MS = 45000;
@@ -18,6 +18,7 @@
   const MOVE_MS = 35000; // how long a page may take to show its next step
   const MAX_PRESSES = 30; // per application, so that a page that goes in circles stops
   const STATES = {
+    held: "Not started",
     waiting: "Waiting",
     opening: "Opening",
     filling: "Filling",
@@ -37,7 +38,11 @@
   // questions: what you can answer in the list. blank: optional questions left empty on earlier steps.
   // complete: a one-page form has nothing required left. hadForm, sent: a form was seen, you pressed Submit.
   // job, listing: what the pages said about the job. sheet: "", "working", "done" or "error"; sheetNote says the rest.
+  // access: the site Chrome is asked for. before: what the "applied before" check says; repeat: stop for it;
+  // anyway: you said go on. looked: what was compared last. steps, filled: shown as progress. counted: the last step counted.
+  // wasSent: you pressed Submit on an earlier try.
   const FRESH = {
+    wasSent: false, before: "", repeat: false, anyway: false, looked: "", steps: 0, filled: 0, counted: "",
     job: null, listing: null, sheet: "", sheetNote: "",
     tabId: null, fromTab: null, documentId: "", done: {}, seen: null, step: "", note: "", ask: "", loginHost: "",
     questions: [], blank: [], complete: false, noteBefore: "", hadForm: false, sent: false, presses: 0,
@@ -60,10 +65,28 @@
   const after = (ms, action) => { timers += 1; timed.set(timers, action); timer.postMessage({ id: timers, ms }); };
   const sleep = (ms) => new Promise((resolve) => { after(ms, resolve); });
 
+  // ---------- pause ----------
+  // Paused: no tab is opened, no step is filled and no button is pressed. What is being typed at that moment is finished.
+  let paused = false;
+  let gates = [];
+  const gate = () => (paused ? new Promise((resolve) => { gates.push(resolve); }) : Promise.resolve());
+  function setPaused(on) {
+    paused = on;
+    localStorage.setItem("queuePaused", on ? "on" : "off");
+    render();
+    if (on) return;
+    const waiting = gates;
+    gates = [];
+    waiting.forEach((go) => go());
+    pump();
+  }
+  const isHalted = (item) => paused && ["waiting", "opening", "filling"].includes(item.state);
+
   const isOver = (item) => item.state === "closed" || item.state === "done";
   const byTab = (tabId) => items.find((item) => item.tabId === tabId && !isOver(item));
   const needsYou = (item) => item.state === "you" || item.state === "ready";
-  const save = () => chrome.storage.session.set({ queue: items });
+  // Kept when Chrome closes. An answer for one application only (`told`) stays in memory.
+  const save = () => chrome.storage.local.set({ queue: items.map((item) => ({ ...item, told: null })) });
 
   function element(tag, properties, ...children) {
     const node = Object.assign(document.createElement(tag), properties);
@@ -81,6 +104,24 @@
 
   // ---------- the list ----------
 
+  const resumeName = (role) => `${role.resume?.filename || "No resume"} (${role.name})`;
+
+  // Which resume, and with it which profile's answers. Only before the application is opened.
+  function resumePicker(item) {
+    const box = element("select", {}, ...roles.map((role) => element("option", { value: role.id, textContent: resumeName(role) })));
+    box.value = roles.some((role) => role.id === item.roleId) ? item.roleId : $("role").value;
+    box.addEventListener("change", () => change(item, { roleId: box.value }).catch((error) => showStatus(error.message, true)));
+    return element("label", {}, "Resume", box);
+  }
+
+  // "Step 2 of 7: My Information · 12 filled · 3 left for you"
+  function progress(item) {
+    if (item.state === "held" || item.state === "waiting") return [];
+    const at = item.seen?.stage === "form" && item.steps ? `Step ${item.seen.of || item.steps}: ${item.step}` : item.step;
+    const left = item.state === "you" ? item.questions.length + item.inTab.length : 0;
+    return [at, item.filled ? `${item.filled} filled` : "", left ? `${left} left for you` : ""];
+  }
+
   function row(item) {
     const button = (text, action) => {
       const node = element("button", { type: "button", textContent: text });
@@ -88,27 +129,41 @@
       return node;
     };
     const buttons = [];
+    const role = roles.find((one) => one.id === item.roleId);
+    const canPick = roles.length > 0 && ["held", "waiting", "closed"].includes(item.state);
+    if (item.state === "held") buttons.push(button(item.repeat ? "Apply anyway" : "Start", () => startThese([item])));
+    if (item.ask === "repeat") buttons.push(button("Apply anyway", () => { item.anyway = true; return fillAgain(item); }));
     if (item.state === "closed") buttons.push(button("Open again", () => reopen(item)));
     else if (item.tabId && item.state !== "done") buttons.push(button("Go to tab", () => goTo(item)));
     if (item.ask === "access") buttons.push(button("Allow access", () => allowAccess(item)));
-    if (item.ask === "login") buttons.push(button("Fill my login", () => { item.loginHost = item.seen.host; return fillAgain(item); }));
-    else if (needsYou(item) && item.seen && item.seen.stage !== "start") buttons.push(button("Fill again", () => fillAgain(item)));
+    if (item.ask === "login") buttons.push(button("Fill my login", () => { item.loginHost = item.seen.host; return fillAgain(item, true); }));
+    else if (needsYou(item) && item.ask !== "repeat" && item.seen && item.seen.stage !== "start") buttons.push(button("Fill again", () => fillAgain(item, true)));
     if (item.sheet === "error") buttons.push(button("Try the sheet again", () => record(item, true)));
     if (item.state === "closed" && item.sent && !item.sheet && sheetOn) buttons.push(button("I submitted it: add to my sheet", () => record(item, true)));
     if (item.canSkip && item.state === "you") buttons.push(button("Skip this step for now", () => skip(item)));
     if (needsYou(item)) buttons.push(button(item.aside ? "Bring back" : "Come back later", () => change(item, { aside: !item.aside })));
-    if (!running.has(item.id) && item.state !== "opening") buttons.push(button("Remove", () => remove(item)));
+    if (paused || (!running.has(item.id) && item.state !== "opening")) buttons.push(button("Remove", () => remove(item)));
 
-    return element("li", { className: item.state },
-      element("span", { className: "state", textContent: item.aside && needsYou(item) ? `${STATES[item.state]}, set aside` : STATES[item.state] }),
+    const node = element("li", { className: item.state },
+      element("span", { className: "state", textContent: isHalted(item) ? "Paused" : item.aside && needsYou(item) ? `${STATES[item.state]}, set aside` : STATES[item.state] }),
       element("span", { className: "about" },
-        element("strong", { textContent: item.title || item.url }),
-        element("span", { className: "hint", textContent: [item.site, item.step].filter(Boolean).join(" · ") }),
+        element("strong", { textContent: titleOf(item) }),
+        element("span", { className: "hint", textContent: [item.site, typeof item.listing?.score === "number" ? `Score ${item.listing.score}` : "", !canPick && role ? resumeName(role) : "", ...progress(item)].filter(Boolean).join(" · ") }),
+        ...(item.before ? [element("span", { className: item.repeat ? "before" : "", textContent: item.before })] : []),
         ...(item.note ? [element("span", { textContent: item.note })] : []),
         ...(item.state === "you" && item.inTab.length ? [element("span", { textContent: `Only in the tab: ${item.inTab.join("; ")}` })] : []),
-        ...(item.sheetNote ? [element("span", { className: "hint", textContent: item.sheetNote })] : [])),
+        ...(item.sheetNote ? [element("span", { className: "hint", textContent: item.sheetNote })] : []),
+        ...(canPick ? [resumePicker(item)] : [])),
       element("span", { className: "buttons" }, ...buttons),
-      ...(item.state === "you" && item.questions.length ? [questionForm(item)] : []));
+      ...(item.state === "you" && item.questions.length ? [folded(item, questionForm(item))] : []));
+    node.dataset.url = item.url;
+    return node;
+  }
+
+  // More than a few questions stay folded away until you want them.
+  function folded(item, form) {
+    const many = item.questions.length;
+    return element("details", { className: "asks", open: many <= 3 }, element("summary", { textContent: `${many} ${many === 1 ? "question" : "questions"} only you can answer` }), form);
   }
 
   // One question: its box, and its full wording when a shorter one is shown.
@@ -160,16 +215,77 @@
     }
     if (kept.length) showStatus(`Saved ${kept.length === 1 ? "your answer" : `${kept.length} answers`}. You can change saved answers in settings.`);
     // Other applications that wait for the same answer carry on too, unless you are typing in them.
-    const names = new Set(kept.map((entry) => `${entry.saveTo || item.roleId}|${norm(entry.question)}`));
-    const typed = (other) => [...(drawn.get(other.id)?.node.querySelectorAll(".questions input, .questions select") || [])].some((box) => box.value);
+    // One setting answers every wording of its question.
+    const nameOf = (entry, roleId) => entry.saveTo || `${roleId}|${norm(entry.question)}`;
+    const names = new Set(kept.map((entry) => nameOf(entry, item.roleId)));
     for (const other of items) {
       if (other === item || other.state !== "you" || running.has(other.id) || typed(other)) continue;
-      if (other.questions.some((entry) => !entry.direct && names.has(`${entry.saveTo || other.roleId}|${norm(entry.question)}`))) {
+      if (other.questions.some((entry) => !entry.direct && names.has(nameOf(entry, other.roleId)))) {
         fillAgain(other).catch((error) => showStatus(error.message, true));
       }
     }
     item.told = told;
+    renderOnce().catch((error) => showStatus(error.message, true));
     await fillAgain(item);
+  }
+  const typed = (item) => [...(drawn.get(item.id)?.node.querySelectorAll(".questions input, .questions select") || [])].some((box) => box.value);
+
+  // ---------- questions every employer asks: answered once ----------
+
+  const ONCE = [
+    ["profile.previouslyEmployed", "Have you worked for the company before?"],
+    ["profile.referred", "Were you referred by someone who works there?"],
+    ["profile.relatives", "Do you have relatives working there?"],
+    ["profile.nonCompete", "Are you bound by a non-compete or similar agreement?"],
+    ["profile.meetsMinimum", "Do you meet the job's minimum qualifications?"],
+    ["profile.onsite", "Can you work on site or hybrid?"],
+    ["profile.relocate", "Are you willing to relocate?"],
+    ["profile.travel", "Are you willing to travel?"],
+    ["profile.contactEmployer", "May they contact your current employer?"],
+    ["profile.contactAtWork", "May they contact you at your current workplace?"],
+    ["profile.futureContact", "May they contact you about other jobs?"],
+    ["profile.aiOptOut", "Do you want to opt out of AI in hiring?"],
+    ["profile.discharged", "Ever fired, discharged or asked to resign from a job?"],
+    ["profile.excluded", "Ever excluded, suspended, sanctioned or investigated by Medicare, Medicaid or another federal program?"],
+    ["sensitive.essentialFunctions", "Can you perform the essential functions of the job, with or without accommodation?"],
+    ["sensitive.workAuthorized", "Are you legally authorized to work in the U.S.?"],
+    ["sensitive.sponsorship", "Do you need visa sponsorship, now or in the future?"],
+    ["sensitive.over18", "Are you at least 18?"],
+    ["sensitive.workVerification", "Can you show proof of identity and work authorization?"],
+    ["sensitive.backgroundCheck", "Are you willing to have a background check?"],
+    ["sensitive.drugScreen", "Are you willing to take a drug test?"],
+    ["profile.howHeard", "How did you hear about the job?", "e.g. LinkedIn"],
+    ["profile.professionalLicense", "Professional license: state, number, expiration", "N/A if you have none"],
+    ["profile.references", "Two professional references", "Name, job, address, phone, email; then the second"],
+  ];
+
+  // Shows the ones without an answer. Nothing is chosen for you.
+  async function renderOnce() {
+    const data = await storage.getData();
+    const open = ONCE.filter(([path]) => { const [section, key] = path.split("."); return !String(data[section][key] || "").trim(); });
+    $("once").hidden = !open.length;
+    $("once-heading").textContent = `Answer ${open.length} common ${open.length === 1 ? "question" : "questions"} once, so the queue stops asking`;
+    const old = new Map([...$("once-form").querySelectorAll("[name]")].map((box) => [box.name, box.value]));
+    $("once-form").replaceChildren(...open.map(([path, text, hint]) => {
+      const box = hint ? element("input", { type: "text", maxLength: 500, autocomplete: "off", placeholder: hint })
+        : element("select", {}, element("option", { value: "", textContent: "Choose" }), ...["Yes", "No"].map((word) => element("option", { value: word, textContent: word })));
+      box.name = path;
+      box.value = old.get(path) || "";
+      return element("label", {}, text, box);
+    }), element("button", { type: "submit", textContent: "Save these answers" }));
+  }
+
+  async function saveOnce() {
+    const given = [...$("once-form").querySelectorAll("[name]")].filter((box) => box.value.trim());
+    if (!given.length) throw new Error("Choose at least one answer first.");
+    for (const box of given) {
+      const [section, key] = box.name.split(".");
+      await (section === "sensitive" ? storage.setSensitiveField : storage.setProfileField)(key, box.value.trim());
+    }
+    showStatus(`Saved ${given.length === 1 ? "your answer" : `${given.length} answers`}.`);
+    await renderOnce();
+    // Applications that wait for an answer try again, unless you are typing in them.
+    await atOnce((item) => item.state === "you" && !item.aside && !item.ask && item.questions.length > 0 && !running.has(item.id) && !typed(item), fillAgain);
   }
 
   // Your own press: tries the page's Next with something still unanswered. The page decides.
@@ -181,13 +297,29 @@
 
   // Only rows that changed are drawn again, so an answer you are typing in another row stays.
   const drawn = new Map(); // item id -> { look, node }
+  // What needs you is on top.
+  const ORDER = { you: 0, ready: 1, filling: 2, opening: 2, waiting: 3, held: 4, submitted: 6, closed: 7, done: 8 };
+  const place = (item) => (item.aside && needsYou(item) ? 5 : ORDER[item.state]);
+
+  function sortList() {
+    // Moving a row takes the cursor out of it: wait until you are done there.
+    if ($("list").contains(document.activeElement) && document.activeElement.matches("input, select, textarea")) return;
+    if ($("list").matches(":hover")) return; // nor move a button away from under your mouse
+    let next = $("list").firstElementChild;
+    for (const item of [...items].sort((a, b) => place(a) - place(b))) {
+      const { node } = drawn.get(item.id);
+      if (node === next) next = next.nextElementSibling;
+      else $("list").insertBefore(node, next);
+    }
+  }
+
   function renderList() {
     const list = $("list");
     for (const [id, { node }] of drawn) {
       if (!items.some((item) => item.id === id)) { node.remove(); drawn.delete(id); }
     }
     for (const item of items) {
-      const look = JSON.stringify([item.state, item.title, item.site, item.step, item.note, item.ask, item.sheet, item.sheetNote, item.sent, sheetOn, item.tabId, item.questions, item.inTab, item.canSkip, item.aside, item.seen?.stage, running.has(item.id)]);
+      const look = JSON.stringify([isHalted(item), paused, rolesLook, item.before, item.repeat, item.steps, item.filled, item.seen?.of, item.listing?.score, item.state, titleOf(item), item.site, item.step, item.note, item.ask, item.sheet, item.sheetNote, item.sent, sheetOn, item.tabId, item.questions, item.inTab, item.canSkip, item.aside, item.seen?.stage, running.has(item.id)]);
       const old = drawn.get(item.id);
       if (old?.look === look) continue;
       const node = row(item);
@@ -195,6 +327,7 @@
       else list.append(node);
       drawn.set(item.id, { look, node });
     }
+    sortList();
   }
 
   function render() {
@@ -203,10 +336,20 @@
     const aside = count((item) => needsYou(item) && item.aside);
     const busy = count((item) => ["waiting", "opening", "filling"].includes(item.state));
     const sent = count((item) => item.state === "submitted" || item.state === "done");
+    const held = count((item) => item.state === "held");
+    const ready = count(canStart);
+    const jammed = count(isStuck);
+    $("pause").hidden = !items.length;
+    $("pause").textContent = paused ? "Resume" : "Pause";
+    $("pause").classList.toggle("paused", paused);
     $("summary").textContent = items.length
-      ? `${waiting} ${waiting === 1 ? "needs" : "need"} you, ${aside ? `${aside} set aside, ` : ""}${busy} still working, ${sent} submitted, ${items.length} in the list.`
+      ? `${paused ? "Paused. " : ""}${waiting} ${waiting === 1 ? "needs" : "need"} you, ${aside ? `${aside} set aside, ` : ""}${held ? `${held} not started, ` : ""}${busy} ${paused ? "on hold" : "still working"}, ${sent} submitted, ${items.length} in the list.`
       : "Nothing here yet.";
     $("next").hidden = !waiting && !aside;
+    $("go").hidden = !ready;
+    $("go").textContent = `Start filling (${ready})`;
+    $("retry").hidden = !jammed;
+    $("retry").textContent = `Retry all stuck (${jammed})`;
     $("clear").hidden = !count(isOver);
     renderList();
     chrome.action.setBadgeText({ text: waiting ? String(waiting) : "" }).catch(() => {});
@@ -216,6 +359,41 @@
     Object.assign(item, values);
     render();
     await save();
+  }
+
+  // ---------- applied before ----------
+
+  // Not started yet: compares each with your sheet, tracker and the rest of this list.
+  async function checkHeld(maxAge) {
+    if (!items.some((item) => item.state === "held")) return;
+    const { records, problem } = await applied.load({ queue: items, maxAge });
+    for (const item of items.filter((one) => one.state === "held" && !one.anyway && !one.wasSent)) {
+      const hit = applied.find(jobOf(item), records);
+      Object.assign(item, { before: applied.describe(hit), repeat: applied.isRepeat(hit) });
+    }
+    $("sheet-problem").textContent = problem ? `Your sheet could not be checked for earlier applications. ${problem}` : "";
+    render();
+    await save();
+  }
+  const titleOf = (item) => item.title || [item.listing?.title, item.listing?.company].filter(Boolean).join(" at ") || item.url;
+  const jobOf = (item) => ({ id: item.id, url: item.url, title: item.job?.title, company: item.listing?.company || item.job?.company }); // Workday pages name it in short
+  const checkAgain = (maxAge) => checkHeld(maxAge).catch((error) => showStatus(error.message, true));
+
+  const REPEAT = { state: "you", ask: "repeat", note: "Stopped here. Press Apply anyway to go on, or remove it." };
+
+  // Started: a pasted link shows its title only once the page is open. An outcome when you applied before.
+  async function appliedBefore(item) {
+    if (item.anyway || item.sent) return null;
+    const look = JSON.stringify(jobOf(item));
+    if (item.looked === look) return item.repeat ? REPEAT : null; // another step does not get past it
+    let hit;
+    try {
+      hit = applied.find(jobOf(item), (await applied.load({ queue: items, maxAge: 600000 })).records);
+    } catch {
+      return null; // the check failing never stops an application
+    }
+    Object.assign(item, { looked: look, before: applied.describe(hit), repeat: applied.isRepeat(hit) });
+    return item.repeat ? REPEAT : null;
   }
 
   // ---------- your Google Sheet ----------
@@ -298,13 +476,73 @@
     await save();
   }
 
-  async function reopen(item) {
-    await change(item, { ...fresh(), state: "waiting" });
+  // What is known about the job stays; everything about the old tab goes.
+  const again = (item, state, note = "") => ({
+    ...fresh(), state, note, job: item.job, listing: item.listing, later: item.later, before: item.before, repeat: item.repeat, anyway: item.anyway,
+    creates: item.creates, wasSent: item.sent || item.wasSent, // one new account per application, also after starting over
+  });
+
+  // One you may have submitted waits for a second word from you.
+  const reopen = (item) => (item.sent
+    ? change(item, { ...again(item, "held"), repeat: true, anyway: false, before: "You pressed Submit on this one earlier, but no confirmation was seen. Check your email before applying again." })
+    : startThese([item]));
+
+  // ---------- starting and retrying ----------
+
+  const canStart = (item) => item.state === "held" && !item.repeat;
+
+  // Your press. Asking Chrome for the sites must come first, or it refuses to ask.
+  async function startThese(list) {
+    if (!list.length) return;
+    if (!roles.length) throw new Error("Create a role profile in settings first.");
+    const allowed = await chrome.permissions.request({ origins: [...new Set(list.map((item) => item.access).filter(Boolean))] });
+    if (!allowed) throw new Error("Chrome access was not allowed, so nothing was opened.");
+    for (const item of list) {
+      if (!items.includes(item) || !["held", "closed"].includes(item.state)) continue; // pressed twice
+      Object.assign(item, again(item, "waiting"), { anyway: item.anyway || item.repeat });
+      if (!roles.some((role) => role.id === item.roleId)) item.roleId = $("role").value; // that profile was deleted
+    }
+    render();
+    await save();
+    if (paused) showStatus("The queue is paused. Press Resume to start these.");
     pump();
   }
 
+  // Waits for you, but not for an answer, a permission or a login that was refused: worth another try.
+  const isStuck = (item) => item.state === "you" && !item.aside && !item.ask && !item.questions.length && !running.has(item.id) &&
+    !((item.creates || item.signIns) && ["account", "signin"].includes(item.seen?.stage)) && !(item.seen?.stage === "start" && (item.hadForm || item.sent));
+
+  async function retry(item) {
+    const there = item.seen && (await chrome.scripting.executeScript({ target: { tabId: item.tabId, documentIds: [item.seen.document] }, func: () => true }).catch(() => []))[0]?.result;
+    if (there) return fillAgain(item);
+    // Nothing was recognised, or that page is gone: load it again, but never over something you typed there.
+    const typed = await chrome.scripting.executeScript({
+      target: { tabId: item.tabId, allFrames: true },
+      func: () => [...document.querySelectorAll("input:not([type=hidden]), textarea")].some((box) => box.value !== box.defaultValue || box.checked !== box.defaultChecked),
+    }).catch(() => []);
+    if (typed.some((frame) => frame.result)) throw new Error("Not retried, because something is typed in that page and reloading would clear it. Open the tab to look.");
+    await change(item, { state: "opening", note: "", seen: null, slow: false, reloaded: false });
+    await chrome.tabs.reload(item.tabId);
+    watchForForm(item);
+  }
+
+  // As many at once as you chose, like the first time.
+  async function atOnce(test, action) {
+    const list = items.filter(test);
+    const work = async () => {
+      for (let item = list.shift(); item; item = list.shift()) {
+        await gate();
+        if (!items.includes(item) || !test(item)) continue;
+        await action(item).catch((error) => change(item, { state: "you", note: error.message }));
+      }
+    };
+    await Promise.all(Array.from({ length: Number($("at-once").value) }, work));
+  }
+  const retryAll = () => atOnce(isStuck, retry);
+
   // Opens waiting links, up to the number you chose. One that waits for you is not counted.
   function pump() {
+    if (paused) return;
     const limit = Number($("at-once").value);
     for (;;) {
       const busy = items.filter((item) => (item.state === "opening" && !item.slow) || item.state === "filling").length;
@@ -320,6 +558,8 @@
     try {
       const tab = await chrome.tabs.create({ url: item.url, active: false });
       await change(item, { tabId: tab.id });
+      // Chrome's memory saver would throw the half-filled form away.
+      chrome.tabs.update(tab.id, { autoDiscardable: false }).catch(() => {});
       // The tab can finish loading before its id was saved.
       const now = await chrome.tabs.get(tab.id);
       if (now.status === "complete") attach(item);
@@ -339,6 +579,7 @@
     after(NO_FORM_MS, async () => {
       const waiting = () => item.watch === turn && item.state === "opening" && items.includes(item);
       if (!waiting()) return;
+      if (paused) { watchForForm(item); return; } // the time starts again
       if (await hiddenFrame(item)) {
         if (!waiting()) return;
         await change(item, ACCESS);
@@ -446,9 +687,10 @@
     // The same page that held the form now shows Apply: that is told to you, not pressed (see fillStep).
     const sameForm = item.hadForm && sender.documentId === item.seen?.document;
     if (stage === "start" && !sameForm && (!own || (running.has(item.id) && running.get(item.id).stage !== "start") || Object.values(item.done).some((key) => key !== "start"))) return;
-    const seen = { stage, key: String(message.key), step: String(message.step).slice(0, 100), more: Boolean(message.more), document: sender.documentId, host };
+    const of = /^\d{1,2} of \d{1,2}$/.test(message.of) ? message.of : "";
+    const seen = { of, stage, key: String(message.key), step: String(message.step).slice(0, 100), more: Boolean(message.more), document: sender.documentId, host };
     if (message.title && (sender.frameId === 0 || !item.title)) item.title = String(message.title).slice(0, 200);
-    if (message.job?.title && (sender.frameId === 0 || !item.job)) item.job = { title: String(message.job.title).slice(0, 500), company: String(message.job.company || "").slice(0, 500) };
+    if (message.job?.title && (sender.frameId === 0 || !item.job)) item.job = { title: String(message.job.title).slice(0, 500), company: String(message.job.company || item.job?.company || "").slice(0, 500) };
     if (stage === "form" || stage === "review") item.hadForm = true;
     item.complete = false;
     if (running.has(item.id)) running.set(item.id, seen);
@@ -497,6 +739,8 @@
   async function pressApply(item, seen) {
     let went = "none";
     for (let tries = 0; tries < 4; tries += 1) {
+      await gate();
+      if (isOver(item) || !items.includes(item)) return "moved";
       await openHere(item, seen);
       went = await move(item, seen, "apply", null, 9000);
       if (went === "moved" || went === "access") return went;
@@ -554,6 +798,8 @@
   // Returns "moved", "access", "still" (nothing happened), what advance.js answered, or { errors }.
   async function move(item, seen, name, value = null, limit = MOVE_MS) {
     if (item.presses >= MAX_PRESSES) return "none";
+    await gate();
+    if (isOver(item) || !items.includes(item) || !sameStep(running.get(item.id), seen)) return "moved";
     const before = (await inPage(item, seen, "errors")) || [];
     noAccess.delete(item.id);
     const pressed = await inPage(item, seen, name, value);
@@ -595,6 +841,7 @@
     let filled = count(report.items, "filled");
     if (!report.items.some((entry) => blocks(entry) && (entry.status === "failed" || /did not open/.test(entry.reason)))) return { ...report, filled };
     await sleep(1500);
+    await gate();
     const again = await filler.autofill(item.tabId, item.roleId, more);
     filled += count(again.items, "filled");
     return { ...again, filled };
@@ -610,6 +857,9 @@
     if (seen.stage === "review") {
       return { state: "ready", note: "This is the last page. Check every answer, then submit it yourself." + leftOver(item) };
     }
+    if (seen.stage === "form" && item.counted !== `${seen.document} ${seen.key}`) Object.assign(item, { steps: item.steps + 1, counted: `${seen.document} ${seen.key}` });
+    const repeat = await appliedBefore(item);
+    if (repeat) return repeat;
     if (["start", "form"].includes(seen.stage) && item.site !== "Workday") await noteListing(item);
     if (seen.stage === "start" && (item.hadForm || item.sent)) {
       return { state: "you", note: "An Apply button is showing after the form was filled. It may send the application, so check the page and press it yourself." };
@@ -630,9 +880,10 @@
       }
       const byMe = $("login").checked && !seen.more;
       // An account you already have here: straight to Sign In.
-      if (byMe && seen.stage === "account" && !item.creates && !item.signIns && (await hasAccount(seen.host)) && (await switchTo(item, seen, "signin"))) return { state: "you", note: "" };
+      if (byMe && seen.stage === "account" && !item.signIns && (await hasAccount(seen.host)) && (await switchTo(item, seen, "signin"))) return { state: "you", note: "" };
       const press = seen.stage === "account" ? "Create Account" : seen.stage === "signin" ? "Sign In" : "Next";
-      const { items: boxes } = await filler.fillAccount(item.tabId, seen.host);
+      const trusted = queueLinks.known(seen.host) || item.loginHost === seen.host;
+      const { items: boxes } = await filler.fillAccount(item.tabId, seen.host, !trusted);
       const left = boxes.filter((box) => box.status === "review" || box.status === "failed");
       login = left.length
         ? `${left.map((box) => `${box.label}: ${box.reason}`).join(" ")} Then press ${press}.`
@@ -647,8 +898,13 @@
       login = login.replace(/ ?(Then p|P)ress [^.]*\.$/, " "); // more boxes on the same page come first
     }
     const report = await fillPage(item, told);
+    item.filled += report.filled;
     if (!item.title) item.title = [report.job.title, report.job.company].filter(Boolean).join(" at ");
-    if (!item.job && report.job.title) item.job = report.job;
+    if (!item.job && report.job.title) {
+      item.job = report.job;
+      const late = await appliedBefore(item); // the page named the job only now
+      if (late) return late;
+    }
     const rest = report.items.filter((entry) => !done.includes(entry.label));
     if (seen.stage === "form") {
       const resume = await inPage(item, seen, "resumeButton").catch(() => "");
@@ -715,6 +971,11 @@
     running.set(item.id, seen);
     try {
       for (;;) {
+        if (paused) {
+          await gate();
+          if (isOver(item) || !items.includes(item)) break;
+          seen = running.get(item.id); // you may have moved on meanwhile
+        }
         await change(item, { state: "filling", step: seen.step, note: "", ask: "", questions: [], inTab: [], canSkip: false, aside: false, noteBefore: "", seen });
         try {
           outcome = await fillStep(item, seen);
@@ -739,10 +1000,11 @@
     pump();
   }
 
-  async function fillAgain(item) {
+  // fresh: you asked for it yourself, so an account button may be pressed once more.
+  async function fillAgain(item, fresh = false) {
     if (running.has(item.id)) return;
     delete item.done[item.seen.document];
-    Object.assign(item, { creates: 0, signIns: 0 });
+    Object.assign(item, { presses: 0 }, fresh ? { creates: 0, signIns: 0 } : {});
     await step(item, item.seen);
   }
 
@@ -764,35 +1026,56 @@
     if (!links.length) throw new Error("No links to fill. Paste at least one job link.");
     if (!$("role").value) throw new Error("Create a role profile in settings first.");
 
-    // The sites in these links only. Must be the first thing awaited after the click, or Chrome refuses to ask.
-    const allowed = await chrome.permissions.request({ origins: [...new Set(links.map((link) => link.access))] });
-    if (!allowed) throw new Error("Chrome access was not allowed, so nothing was opened.");
-
     // Added to the end. Nothing already in the list is touched, and a job you submitted is not opened again.
     const listed = new Set(items.filter((item) => item.state !== "closed").map((item) => item.url));
     const added = links.filter((link) => !listed.has(link.url));
-    items.push(...added.map(({ url, site }) => ({
-      ...fresh(), id: storage.newId(), url, site, roleId: $("role").value, state: "waiting", title: "",
+    items.push(...added.map(({ url, site, access }) => ({
+      ...fresh(), id: storage.newId(), url, site, access, roleId: $("role").value, state: "held", title: "",
     })));
     $("links").value = "";
     showStatus(`Added ${added.length} to the queue.${added.length < links.length ? " Links already in the list were left out." : ""}`);
     render();
     await save();
-    pump();
+    await checkAgain();
   }
 
+  // Jobs added in the Review tab, with what the review already knows.
+  const takeInbox = () => applied.receive(async (jobs) => {
+    const listed = new Set(items.filter((item) => item.state !== "closed").map((item) => item.url));
+    for (const { url, site, access, roleId, job, listing } of jobs) {
+      if (listed.has(url)) continue;
+      listed.add(url);
+      items.push({ ...fresh(), id: storage.newId(), url, site, access, roleId, job, listing, state: "held", title: [job?.title, job?.company].filter(Boolean).join(" at ") });
+    }
+    render();
+    await save();
+  }).then(() => checkAgain());
+
+  let roles = [];
+  let rolesLook = "";
   async function renderRoles() {
     const data = await storage.getData();
     const chosen = $("role").value || data.activeRoleProfileId;
-    $("role").replaceChildren(...data.roleProfiles.map((role) => element("option", { value: role.id, textContent: role.name })));
+    $("role").replaceChildren(...data.roleProfiles.map((role) => element("option", { value: role.id, textContent: resumeName(role) })));
+    roles = data.roleProfiles;
+    rolesLook = JSON.stringify(roles.map((role) => [role.id, resumeName(role)]));
     if (data.roleProfiles.some((role) => role.id === chosen)) $("role").value = chosen;
+    render();
   }
 
   // Picks up the list after this page was closed or refreshed.
   async function restore() {
-    items = ((await chrome.storage.session.get("queue")).queue || []).map((item) => ({ ...fresh(), ...item }));
+    const { queue } = await chrome.storage.local.get("queue");
+    items = (Array.isArray(queue) ? queue : []).filter((item) => item?.id && item.url && STATES[item.state]).map((item) => ({ ...fresh(), ...item }));
+    // Session storage is emptied when Chrome closes, and then the tab numbers mean nothing any more. Reloading
+    // the extension empties it too, but leaves the tabs open: those are carried on with.
+    if (!(await chrome.storage.session.get("queueAlive")).queueAlive) {
+      items = items.filter((item) => item.state !== "done" || item.sheet !== "done");
+      for (const item of items) if (!(await stillOpen(item))) afterRestart(item);
+      await chrome.storage.session.set({ queueAlive: true });
+    }
     for (const item of items) {
-      if (item.state === "waiting" || isOver(item)) continue;
+      if (["held", "waiting"].includes(item.state) || isOver(item)) continue;
       const tab = item.tabId ? await chrome.tabs.get(item.tabId).catch(() => null) : null;
       if (!tab) Object.assign(item, closing(item));
       else if (item.state === "submitted") continue;
@@ -811,15 +1094,34 @@
     sendWaiting().catch((error) => showStatus(error.message, true));
   }
 
+  async function stillOpen(item) {
+    const tab = item.tabId ? await chrome.tabs.get(item.tabId).catch(() => null) : null;
+    try {
+      const { hostname } = new URL(tab.url);
+      return hostname === new URL(item.url).hostname || hostname === item.seen?.host;
+    } catch {
+      return false;
+    }
+  }
+
+  // You decide when each one opens again.
+  function afterRestart(item) {
+    if (item.state === "held" || isOver(item)) return;
+    if (item.state === "submitted" || item.sent) Object.assign(item, closing(item), { tabId: null, fromTab: null });
+    else Object.assign(item, again(item, "held", item.state === "waiting" ? "" : `Chrome was closed${item.step ? ` at "${item.step}"` : " while this was open"}. Starting it opens the application again: the site may have kept what was saved.`));
+  }
+
   function closing(item) {
     if (item.state === "submitted") return { state: "done", questions: [] };
     return { state: "closed", questions: [], note: item.sent ? "You pressed Submit, but no confirmation was seen before the tab closed. Check your email." : "" };
   }
 
   async function begin() {
+    $("start").disabled = true; // until the saved list is back
     $("auto").checked = localStorage.getItem("queueAuto") !== "off";
     $("login").checked = localStorage.getItem("queueLogin") !== "off";
     $("login").addEventListener("change", () => localStorage.setItem("queueLogin", $("login").checked ? "on" : "off"));
+    paused = localStorage.getItem("queuePaused") === "on";
     $("jump").checked = localStorage.getItem("queueJump") === "on";
     $("jump").addEventListener("change", () => localStorage.setItem("queueJump", $("jump").checked ? "on" : "off"));
     $("auto").addEventListener("change", () => localStorage.setItem("queueAuto", $("auto").checked ? "on" : "off"));
@@ -836,14 +1138,21 @@
       if (item && item.seen?.stage === "start") change(item, { tabId: tab.id, fromTab: item.tabId, documentId: "", done: {} });
     });
     chrome.tabs.onRemoved.addListener((tabId) => {
+      for (const other of items) if (other.fromTab === tabId) other.fromTab = null; // nothing left to go back to
       const item = byTab(tabId);
       if (item?.fromTab && item.state !== "submitted" && !item.sent) change(item, { tabId: item.fromTab, fromTab: null, documentId: "", done: {} }).then(() => attach(item));
       else if (item) change(item, closing(item)).then(pump);
     });
-    chrome.storage.onChanged.addListener((changes, area) => {
+    const onStorage = (changes, area) => {
+      if (area === "local" && changes.queue && !changes.queue.newValue) { items = []; render(); } // all data was deleted in settings
       if (area === "local" && changes.roleProfiles) renderRoles();
-      if (area === "local" && changes.sheet) readSheet().then(sendWaiting).catch((error) => showStatus(error.message, true));
-    });
+      if (area === "local" && (changes.profile || changes.sensitive)) renderOnce().catch((error) => showStatus(error.message, true));
+      if (area === "local" && changes.queueInbox?.newValue) takeInbox().catch((error) => showStatus(error.message, true));
+      if (area === "local" && changes.sheet) {
+        checkAgain(0);
+        readSheet().then(sendWaiting).catch((error) => showStatus(error.message, true));
+      }
+    };
     addEventListener("pagehide", () => chrome.action.setBadgeText({ text: "" }));
 
     $("start").addEventListener("click", async () => {
@@ -856,6 +1165,14 @@
         $("start").disabled = false;
       }
     });
+    const press = (id, action) => $(id).addEventListener("click", () => Promise.resolve(action()).catch((error) => showStatus(error.message, true)));
+    press("go", () => startThese(items.filter(canStart)));
+    press("retry", retryAll);
+    press("pause", () => setPaused(!paused));
+    $("once-form").addEventListener("submit", (event) => { event.preventDefault(); saveOnce().catch((error) => showStatus(error.message, true)); });
+    // Rows that waited for you to leave a box are moved then.
+    $("list").addEventListener("focusout", () => after(200, sortList));
+    $("list").addEventListener("mouseleave", sortList);
     $("next").addEventListener("click", () => {
       const now = items.filter((other) => !other.aside);
       const item = now.find((other) => other.state === "you") || now.find(needsYou) || items.find(needsYou);
@@ -869,8 +1186,13 @@
     $("at-once").addEventListener("change", pump);
     $("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
     await renderRoles();
+    await renderOnce();
     await readSheet();
     await restore();
+    // Only now: saving before the list is back would lose it.
+    chrome.storage.onChanged.addListener(onStorage);
+    $("start").disabled = false;
+    await takeInbox();
   }
 
   // Only one queue page may work at a time. Holding the lock also stops Chrome freezing it.

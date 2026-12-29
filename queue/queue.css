@@ -1,4 +1,5 @@
-#start {
+#start,
+#go {
   color: #fff;
   font-weight: 600;
   background: #1f5fa8;
@@ -44,6 +45,20 @@
   border-left-color: #1f7a43;
 }
 
+#list li.held {
+  border-left-color: #1f5fa8;
+}
+
+#list .before {
+  font-weight: 600;
+  color: #8c1d18;
+}
+
+#list .about label {
+  max-width: 32em;
+  font-weight: 400;
+}
+
 #list li.submitted,
 #list li.done {
   background: #eef7f1;
@@ -64,6 +79,38 @@
 
 #list .questions details {
   color: #55606e;
+}
+
+#once summary,
+#list .asks > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#once-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18em, 1fr));
+  gap: 10px 16px;
+  align-items: end;
+}
+
+#once-form button {
+  justify-self: start;
+}
+
+#pause.paused {
+  color: #fff;
+  font-weight: 600;
+  background: #8a5a00;
+  border-color: #8a5a00;
+}
+
+#list .asks {
+  grid-column: 2 / -1;
+}
+
+#list .asks .questions {
+  margin-top: 8px;
 }
 
 #list .questions button {
@@ -92,6 +139,7 @@
     grid-template-columns: 1fr;
   }
 
+  #list .asks,
   #list .questions {
     grid-column: 1;
   }
