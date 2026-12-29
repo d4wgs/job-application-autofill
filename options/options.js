@@ -98,8 +98,10 @@
       select.addEventListener("change", () => run(() => save(select.value), "Saved."));
       return element("label", {}, label, select);
     };
+    // A Source column without a dropdown takes any text: then what is sent now is the only choice.
+    const sources = connection.choices.source?.length ? connection.choices.source : [sheet.SOURCE];
     $("sheet-selects").replaceChildren(
-      picker("Source", connection.choices.source || [], connection.source, (source) => sheet.set({ source })),
+      picker("Source", sources, connection.source, (source) => sheet.set({ source })),
       ...data.roleProfiles.map((role) => picker(`Resume Version for "${role.name}"`, connection.choices.resume || [], connection.resumes[role.id],
         async (name) => sheet.set({ resumes: { ...(await sheet.get()).resumes, [role.id]: name } })))
     );
@@ -760,6 +762,8 @@
   // If another tab changes the data while this one is in the background, redraw.
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
+    // The queue saves its list all the time, and none of it is shown here.
+    if (Object.keys(changes).every((key) => ["queue", "queueInbox", "sheetRows", "accountHosts"].includes(key))) return;
     if (document.hidden) run(render);
     // A job saved from the popup shows up right away.
     else if (changes.tracker) run(() => renderTracker());

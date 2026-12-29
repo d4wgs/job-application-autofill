@@ -55,6 +55,14 @@
         <label>Are you willing to travel? <input data-profile="travel" maxlength="500" autocomplete="off" list="yes-no"></label>
         <label>Do you want to opt out of AI in hiring? <input data-profile="aiOptOut" maxlength="500" autocomplete="off" list="yes-no"></label>
         <label>May they contact you about other jobs? <input data-profile="futureContact" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Were you referred by someone who works there? <input data-profile="referred" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Do you meet the job's minimum qualifications? <input data-profile="meetsMinimum" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>May they contact your current employer? <input data-profile="contactEmployer" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>May they contact you at your current workplace? <input data-profile="contactAtWork" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Ever fired, discharged or asked to resign from a job? <input data-profile="discharged" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Ever excluded, suspended, sanctioned or investigated by Medicare, Medicaid or another federal program? <input data-profile="excluded" maxlength="500" autocomplete="off" list="yes-no"></label>
+        <label>Professional license (state, number, expiration) <input data-profile="professionalLicense" maxlength="500" autocomplete="off" placeholder="N/A if you have none"></label>
+        <label>Two professional references <input data-profile="references" maxlength="500" autocomplete="off" placeholder="Name, job, address, phone, email; then the second"></label>
       </div>
       <p class="hint">"Worked for this company before" is left for you when the question names a
         company in your work experience below.</p>
@@ -121,6 +129,7 @@
         <label>Willing to submit to a background check? <input data-sensitive="backgroundCheck" maxlength="500" autocomplete="off" list="yes-no"></label>
         <label>Willing to submit to a drug screen? <input data-sensitive="drugScreen" maxlength="500" autocomplete="off" list="yes-no"></label>
         <label>U.S. work authorization status <input data-sensitive="workStatus" maxlength="500" autocomplete="off" placeholder="e.g. U.S. Citizen"></label>
+        <label>Able to perform the essential functions of the job, with or without accommodation? <input data-sensitive="essentialFunctions" maxlength="500" autocomplete="off" list="yes-no"></label>
       </div>
       <datalist id="yes-no"><option value="Yes"></option><option value="No"></option></datalist>
       <label class="inline"><input type="checkbox" id="tick-consent"> Tick terms and conditions,
@@ -129,8 +138,9 @@
 
     <section aria-labelledby="login-heading">
       <h2 id="login-heading">Job account login</h2>
-      <p>Used to fill Create Account and Sign In pages on Workday and other job sites. The extension fills the boxes;
-        you press the button. Leave it empty to do this yourself.</p>
+      <p>Used to fill Create Account and Sign In pages on Workday and other job sites. From the popup the extension only
+        fills the boxes and you press the button; the application queue also presses it, unless you switch that off there.
+        Leave it empty to do this yourself.</p>
       <div class="grid">
         <label>Email <input type="email" id="login-email" maxlength="500" autocomplete="off" placeholder="Empty: your profile email"></label>
         <label>Password <input type="password" id="login-password" maxlength="500" autocomplete="new-password"></label>
@@ -191,6 +201,7 @@
     <section aria-labelledby="review-heading">
       <h2 id="review-heading">Job review preferences</h2>
       <p>Optional. Used only to score a listing in the popup's Review job tab, never to fill a form.
+    The score also compares the listing with your saved work experience and education above, so keep those descriptions filled in.
         Anything you leave empty is not scored.</p>
       <div class="grid">
         <label>Target job titles (one per line)
@@ -254,7 +265,11 @@
           <li>Copy the <strong>Web app URL</strong>, paste it here and click <strong>Connect</strong>.</li>
         </ol>
         <p class="warning">"Anyone" means the address answers without a Google sign-in, which the extension needs. The script does
-          nothing without the private key, and can only add applications and read the dropdown choices.</p>
+          nothing without the private key. It can add applications, and read the role, company, apply date, stage and link of
+          each row to warn you about jobs you already applied for.</p>
+        <p class="hint">To update a script you set up earlier: click <strong>Copy script</strong>, paste it over the old one and press Ctrl+S,
+          then <strong>Deploy &gt; Manage deployments</strong>, the pencil, Version: <strong>New version</strong>, <strong>Deploy</strong>.
+          The address stays the same.</p>
         <button type="button" id="sheet-copy">Copy script</button>
       </details>
       <form id="sheet-form" class="row">
@@ -358,7 +373,7 @@
   <script src="../lib/tracker.js"></script>
   <script src="../lib/excel.js"></script>
   <script src="../lib/skills.js"></script>
-  <script src="../lib/jobScore.js"></script>
+  <script src="../lib/fit.js"></script><script src="../lib/jobScore.js"></script>
   <script src="../lib/sheet.js"></script>
   <script src="options.js"></script>
 </body>
