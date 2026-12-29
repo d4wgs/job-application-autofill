@@ -31,11 +31,11 @@
   // "current step 2 of 7" and "My Information" are two labels in one list item.
   function workdayStep(document) {
     const active = document.querySelector(id("progressBarActiveStep"));
-    if (!active) return { name: "", last: false };
+    if (!active) return { name: "", last: false, of: "" };
     const parts = [...active.querySelectorAll("label")].map((label) => tidy(label.textContent));
     const name = tidy((parts.length ? parts.join(" ") : active.textContent).replace(/current step \d+ of \d+/i, ""));
     const count = /current step (\d+) of (\d+)/i.exec(tidy(active.textContent));
-    return { name, last: Boolean(count && count[1] === count[2]) };
+    return { name, last: Boolean(count && count[1] === count[2]), of: count ? `${count[1]} of ${count[2]}` : "" };
   }
 
   function readWorkday(doc) {
@@ -47,9 +47,9 @@
     if (sent) return sent;
     if (!page && [...doc.querySelectorAll(`${id("adventureButton")}, ${id("applyManually")}`)].some(JAH.dom.isVisible)) return { stage: "start", key: "start", step: "Job page" };
     if (!page || !next || !JAH.dom.isVisible(next)) return NONE;
-    const { name, last } = workdayStep(doc);
+    const { name, last, of } = workdayStep(doc);
     if (/^review$/i.test(name) || (last && /submit/i.test(next.textContent))) return { stage: "review", key: "review", step: name || "Review" };
-    return { stage: "form", key: `form:${name}`, step: name || "Application" };
+    return { stage: "form", key: `form:${name}`, step: name || "Application", of };
   }
 
   // ---------- any other site ----------
@@ -58,7 +58,7 @@
   const SEARCH = /\b(search|keywords?|radius|distance|sort|filter|language)\b/;
   const APPLY = /^((apply|continue) as (a )?guest|apply without (an )?account|apply (now )?(for|to) .*|apply|apply (now|here|online|today|manually|for .*|to .*|on .*)|start (your |my |an )?application|i m interested|im interested|i am interested)$/;
   const NEXT = /^(next|continue|save (and )?(next|continue)|save (and )?go to .*|submit (my |your )?application|proceed)\b/;
-  const SUBMIT = /^submit( (my |your )?application)?$/;
+  const SUBMIT = /^(submit|(submit|send) (my |your |the )?application|finish and submit)$/; // not "Apply": that may be the first page
   // What an application asks for. Two different ones, or a file box, make it an application form.
   const ASKS = [/\b(first|last|full|given|family|legal) ?name\b|^name\b/, /\be ?mail\b/, /\b(phone|mobile|telephone)\b/, /\b(address|city|zip|postal)\b/, /\b(resume|cv)\b/, /\blinkedin\b/];
 
@@ -220,5 +220,5 @@
   // The queue page can be closed at any moment: then nobody is listening, and that is fine.
   const report = (message) => chrome.runtime.sendMessage({ type: "jah-stage", ...message }).catch(() => {});
 
-  JAH.stage = { read, watch, report };
+  JAH.stage = { watch, report };
 })();

@@ -174,6 +174,7 @@
         reason: decision.reason || "",
         key: decision.key || null,
         // plan() in the popup needs these to say what it would fill.
+        ...JAH.engine.factsFor(field, decision),
         ...decision,
         maxLength: field.maxLength,
         formIndex: field.formIndex,
@@ -220,5 +221,5 @@
     };
   }
 
-  JAH.audit = { audit, guessPattern, platformOf };
+  JAH.audit = { audit };
 })();

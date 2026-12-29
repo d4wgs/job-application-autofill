@@ -101,7 +101,7 @@
   // everything that is never filled or only from Sensitive answers, and for terms and files.
   function askOf(field, decision) {
     const map = JAH.fieldMap;
-    if (field.locked || decision.sensitive || decision.consent || decision.upload) return null;
+    if (field.locked || field.nameless || decision.sensitive || decision.consent || decision.upload) return null;
     if (["password", "file", "custom", "checkbox", "radio"].includes(field.type)) return null;
     const nearby = nearbyOf(field);
     if ([map.neverFill, map.sensitive, map.neverAnswer, map.consent].some((list) => matchesAny(list, nearby))) return null;
@@ -172,7 +172,12 @@
       if (found && asks && JAH.questions.SENSITIVE.has(found[0]) && !matchesAny(map.neverAnswer, question)) {
         return ready() || review("Sensitive question worded so that your preset answer may not fit. Answer it yourself.");
       }
-      // Only one-answer widgets: a "select all that apply" checkbox list is left for you.
+      // "... I acknowledge that I have read this and confirm that I meet these requirements": a Yes or No
+      // answers the statement, not the question your preset answer is for.
+      if (found && !asks && /\bi (hereby |also |further )?(acknowledge|confirm|certify|attest|declare|understand|agree)\b/.test(question)) {
+        return ready() || review("A statement to confirm, not a plain question. Read it and answer it yourself.");
+      }
+      // Lists, groups of options, text boxes and a single box you may tick. Anything else is left for you.
       if (found && (field.type === "select" || TEXT_TYPES.includes(field.type) || (field.type === "checkbox" && field.canTick))) {
         return ready() || { status: "candidate", key: "sensitive." + found[0], question, sensitive: true };
       }
@@ -237,7 +242,7 @@
 
     // A site adapter already knows what this is (for example "job 2, company").
     if (field.presetKey) {
-      return { status: "candidate", key: field.presetKey, question: "", yearOnly: Boolean(field.yearOnly) };
+      return { status: "candidate", key: field.presetKey, question: "" };
     }
 
     // Other sites: a "Languages" section with one Language box and its levels.
@@ -258,15 +263,15 @@
       const patterned = Object.entries(map.questionPatterns || {}).filter(([, patterns]) => matchesAny(patterns, question));
       if (patterned.length === 1) patternKey = patterned[0][0];
     }
-    // About someone else: only a saved answer for this exact question may be used.
-    // ("Current company" is about you, even though it names a company, and so is
-    // "Have you worked for <employer> before?", unless it also mentions a referral.)
     if (patternKey === "previouslyEmployed" && JAH.questions.read(sources.label || sources.aria)) patternKey = null; // read() decided
     // "Have you worked for KPMG LLP?" or "...our outside auditor": another firm, not this employer.
     if (patternKey === "previouslyEmployed" && map.thirdPartyFirm.test(question)) {
       return review("This asks about working for another firm (an auditor or partner firm). Answer it yourself.");
     }
-    const aboutYou = ["currentCompany", "currentTitle"].includes(key) ||
+    // About someone else: only a saved answer for this exact question may be used.
+    // ("Current company" is about you, even though it names a company, and so is
+    // "Have you worked for <employer> before?", unless it also mentions a referral.)
+    const aboutYou = ["currentCompany", "currentTitle"].includes(key) || patternKey === "references" ||
       (["previouslyEmployed", "howHeard"].includes(patternKey) &&
         !map.otherSubject.test(titles.replace(/\b(employer|employee|company)\b/g, " ")));
     if (!aboutYou && (map.otherSubject.test(titles) || map.otherSubjectHeadings.test(heading))) {
@@ -444,7 +449,16 @@
     return out.join("\n");
   }
 
-  // fields: from scan(). Returns { fills, results }.
+  // "Education: Bachelor of Science, Finance, State University (graduation 05/2026). Experience: Analyst, Acme; ...": only what you saved.
+  function backgroundOf(education, jobs) {
+    const join = (...parts) => parts.map((part) => String(part || "").trim()).filter(Boolean).join(", ");
+    const major = String(education.degree || "").toLowerCase().includes(String(education.major || "").trim().toLowerCase()) ? "" : education.major;
+    const date = /^(\d{4})-(\d{2})$/.exec(education.graduationDate || "");
+    const studied = join(education.degree, major, education.school);
+    const worked = jobs.map((job) => join(job.jobTitle, job.company)).filter(Boolean).slice(0, 5).join("; ");
+    return [studied && `Education: ${studied}${date ? ` (graduation ${date[2]}/${date[1]})` : ""}.`, worked && `Experience: ${worked}.`].filter(Boolean).join(" ");
+  }
+
   // Values made from others: full name, "City, State", your current job.
   function derivedValues(data) {
     const profile = data.profile || {};
@@ -456,6 +470,7 @@
       currentCompany: String(current.company || "").trim(),
       currentTitle: String(current.jobTitle || "").trim(),
       confirmEmail: String(profile.email || "").trim(),
+      background: backgroundOf(data.education || {}, jobs),
     };
   }
 
@@ -693,7 +708,7 @@
         problem = "Your answer has several lines but the box takes one.";
       } else if (field.maxLength > 0 && value.length > field.maxLength) {
         problem = `Your answer is longer than the ${field.maxLength} characters allowed.`;
-      } else if (field.sensitive && type !== "select" && type !== "checkbox" && isYesNo(answerKey(key), value) && !YES_NO_QUESTION.test(question || "")) {
+      } else if (field.sensitive && type !== "select" && type !== "checkbox" && isYesNo(answerKey(key), value) && !YES_NO_QUESTION.test((question || "").replace(/^((now or )?in the future|now|currently) /, ""))) {
         // "Please indicate the type of sponsorship you will need": a Yes or No does not answer it.
         problem = "This asks for more than Yes or No. Answer it yourself.";
       }
@@ -721,12 +736,14 @@
       }
 
       if (problem) report("review", problem, value ? {} : !key ? ask
-        : field.asked && (asks ? plainly : key === "howHeard") ? { ...ask, saveTo: "profile." + key, flip: Boolean(asks?.flip) } : asks ? ask : {});
+        : field.asked && (asks ? plainly : ["howHeard", "professionalLicense", "references"].includes(key)) ? { ...ask, saveTo: "profile." + key, flip: Boolean(asks?.flip) } : asks ? ask : {});
       else {
         mine.fills.push({
           index, key, value, options, fromAnswer: saved.size > 0, freeText: isFreeText(key),
           ...(guard && { guard }),
           ...(says !== null && { says: { value: says, facts: about(asks.key, facts) } }),
+          ...(key === "meetsMinimum" && { note: "Your saved answer was used. Check that it is true for this job." }),
+          ...(key === "background" && { note: "Put together from your education and work experience. Check it." }),
           ...((field.sensitive || asks?.flip) && { note: `${field.sensitive ? "Sensitive: your preset answer was used." : ""}${asks?.flip ? " The question is worded the other way round, so your answer was turned round." : ""} Check it.`.trim() }),
         });
       }
@@ -788,6 +805,12 @@
     return clean.length <= 60 ? clean.map((text) => text.slice(0, 200)) : [];
   }
 
+  // What plan() needs besides the decision itself. Shared with the Field audit, so that both agree.
+  const factsFor = (field, decision) => ({
+    ...(decision.status === "candidate" && !decision.consent && !decision.upload && { asked: askedBy(field), choices: choicesOf(field) }),
+    ...(/^\s*mm\s*[/-]\s*yyyy\s*$/i.test(field.sources.placeholder || "") && { monthFormat: field.sources.placeholder.includes("-") ? "-" : "/" }),
+  });
+
   // The options of lists that must be opened to be read, for questions the queue page asks you.
   // Chooses nothing. Returns { index: [texts] }.
   async function peek(scanId, indexes) {
@@ -819,7 +842,6 @@
       url: location.href,
       adapterId: adapter.id,
       adapterName: adapter.name || adapter.id,
-      experimental: Boolean(adapter.experimental),
       job,
       blockedFrames: JAH.dom.crossOriginFrames(document),
       fields: fields.map((field, index) => {
@@ -831,16 +853,15 @@
           decision = current ? { ...decision, current: String(current).slice(0, 2000) } : { status: "skipped", reason: "Already has a value." };
         }
         return {
+          ...factsFor(field, decision),
           index,
           label: field.label,
           type: field.type,
           required: field.required,
           maxLength: field.maxLength,
           formIndex: field.formIndex,
-          ...(decision.status === "candidate" && !decision.consent && !decision.upload && { asked: askedBy(field), choices: choicesOf(field) }),
           ...(ask && { ask: { ...ask, choices: choicesOf(field) } }),
           ...(JAH.dom.pageComplaint(field.element) !== null && { invalid: true }),
-          ...(/^\s*mm\s*[/-]\s*yyyy\s*$/i.test(field.sources.placeholder || "") && { monthFormat: field.sources.placeholder.includes("-") ? "-" : "/" }),
           ...decision,
         };
       }),
@@ -968,9 +989,9 @@
             } else {
               await adapter.fill(field, wanted);
               const closest = kind && typeof wanted === "string" && !options.some((text) => normalize(text) === normalize(wanted));
-              attempted.push({ index, field, wanted, wasRefused, note: note || (closest ? "The closest wording in this list was chosen. Check it." : ""), key });
+              attempted.push({ index, field, wanted, wasRefused, note: note || (closest ? "The closest wording in this list was chosen. Check it." : ""), key, now: { says: JAH.questions.now.says, wants: JAH.choices.now.wants } });
               // A choice may make the page fill, lock or redraw other boxes. Let it finish.
-              if (field.type === "select" || DRIVERS.includes(fills.find((item) => item.index === index)?.key)) await settle();
+              if (field.type === "select" || DRIVERS.includes(key)) await settle();
             }
           }
         } catch (error) {
@@ -979,8 +1000,8 @@
         }
       }
 
-      JAH.questions.now.says = null;
-      JAH.choices.now.wants = null;
+      const meaning = ({ says = null, wants = null } = {}) => { JAH.questions.now.says = says; JAH.choices.now.wants = wants; };
+      meaning();
       const pause = () => JAH.sleep(VERIFY_DELAY_MS);
       await pause();
 
@@ -996,16 +1017,18 @@
           return false;
         }
       };
-      for (const { field, wanted, upload } of attempted) {
+      for (const { field, wanted, upload, now } of attempted) {
         if (upload || (await holds(field, wanted))) continue;
         try {
           if (fillable(field) && !filled(field)) {
             retried = true;
+            meaning(now); // a list is chosen from by meaning again
             await adapter.fill(field, wanted);
           }
         } catch {
           // The check below reports it.
         }
+        meaning();
       }
       if (retried) await pause();
 
@@ -1056,5 +1079,5 @@
     }
   }
 
-  JAH.engine = { normalize, samePhone, normalizeAttribute, matchKey, classify, plan, scan, fill, peek, jobInfo, prepare, joinWrappedBullets, pickAdapter };
+  JAH.engine = { factsFor, normalize, samePhone, normalizeAttribute, matchKey, classify, plan, scan, fill, peek, jobInfo, prepare, joinWrappedBullets, pickAdapter };
 })();

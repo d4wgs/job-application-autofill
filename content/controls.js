@@ -29,15 +29,7 @@
   const tidy = (text) => String(text || "").replace(/\s+/g, " ").trim();
   const norm = (text) => JAH.engine.normalize(text);
 
-  async function waitFor(check, timeout = 2500) {
-    const end = Date.now() + JAH.patience(timeout);
-    for (;;) {
-      const found = check();
-      if (found) return found;
-      if (Date.now() > end) return null;
-      await sleep(100);
-    }
-  }
+  const waitFor = (check, timeout = 2500) => JAH.waitFor(check, timeout);
 
   // querySelectorAll that also looks inside open shadow roots (SmartRecruiters
   // draws every field inside one).
@@ -317,10 +309,12 @@
     if (JAH.questions.now.says) return items[JAH.questions.choose(items.map((item) => item.text))] || null;
     if (targets.some((target) => /^(yes|no)$/.test(target)) && items.some((item) => !JAH.questions.allows(item.text))) return null;
     // "Springfield" alone must not pick Springfield, Missouri when you saved Springfield, IL.
+    // Nor "Asian (Not Hispanic or Latino)" for "Asian", unless that is your answer too (engine.js: race).
+    const hedged = (text) => /\bnot hispanic\b/.test(text) && !targets.some((target) => target.includes("not hispanic"));
     const among = loose ? targets.filter((target) => !targets.some((other) => other.startsWith(target + " "))) : targets;
     return (
-      pick((text, target) => text.startsWith(target + " "), among) ||
-      (loose ? pick((text, target) => target.split(" ").every((word) => ` ${text} `.includes(` ${word} `)), among) : null)
+      pick((text, target) => text.startsWith(target + " ") && !hedged(text), among) ||
+      (loose ? pick((text, target) => target.split(" ").every((word) => ` ${text} `.includes(` ${word} `)) && !hedged(text), among) : null)
     );
   }
 
@@ -577,7 +571,7 @@
       case "boxes": {
         // Several answers may be listed, separated by ";" or new lines.
         const parts = String(wanted[0] || "").split(/;|\n/).map(tidy).filter(Boolean);
-        const chosen = parts.map((part) => matchOption(labels(field), [part], false));
+        const chosen = parts.map((part) => matchOption(labels(field), parts.length === 1 ? wanted : [part], false)); // one answer: any spelling of it
         return parts.length && chosen.every(Boolean) ? chosen.map((item) => item.text) : null;
       }
       case "combo": return wanted;
@@ -669,6 +663,6 @@
 
   JAH.controls = {
     deepAll, choiceGroup, yesNoPairs, questionOf, optionLabel, matchOption, currentText,
-    isFillable, isFilled, findOption, fill, verify, readChoices, press, click, safeToPress,
+    isFillable, isFilled, findOption, fill, verify, readChoices, press, click,
   };
 })();

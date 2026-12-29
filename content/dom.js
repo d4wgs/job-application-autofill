@@ -33,6 +33,17 @@
   // The page's own timers run about once a second in such a tab, so its lists take longer to appear.
   JAH.patience = (ms) => (document.visibilityState === "hidden" ? ms * 2.5 : ms);
 
+  // The first thing `check` returns that is not empty, or null when it takes too long.
+  JAH.waitFor = async (check, timeout) => {
+    const end = Date.now() + JAH.patience(timeout);
+    for (;;) {
+      const found = check();
+      if (found) return found;
+      if (Date.now() > end) return null;
+      await JAH.sleep(100);
+    }
+  };
+
   const IGNORED_INPUTS = ["hidden", "submit", "button", "reset", "image", "search"];
   const CONTROLS = [
     "input", "textarea", "select", '[role="combobox"]', '[role="listbox"]',
@@ -218,6 +229,35 @@
     return shown && name !== shown && name.endsWith(" " + shown) ? tidy(name.slice(0, -shown.length)) : name;
   }
 
+  // A name that only says what to do with the box: "Select", "Choose an option", "Type here".
+  const VAGUE = /^(please )?(select|choose|pick)( (one|an?|your|from( the)? list))?( (option|answer|value|item|response)s?)?$|^(text ?box|combo ?box|drop ?down|list ?box|type here|(type|enter|write) (your |an? |the )?(answer|response|text|value)( here)?|your (answer|response))$/i;
+  const isVague = (name, kind) => {
+    const text = tidy(name.replace(/[^\p{L}\s]+/gu, " "));
+    return VAGUE.test(text) || (kind === "combo" && /^search$/i.test(text));
+  };
+
+  // The question as plain text above a box that is not tied to it (Rippling). Only text in the closest
+  // part of the page that holds this box and no other; empty when that is not clear.
+  const NOT_QUESTION = 'script, style, button, h1, h2, [role="option"], [role="listbox"], [role="alert"], [role="status"], [role="log"], [aria-live], [aria-hidden="true"]';
+  function questionAbove(element, kind) {
+    for (let node = up(element), depth = 0; node && node !== document.body && depth < 10; node = up(node), depth += 1) {
+      const others = JAH.controls.deepAll(node, CONTROLS).filter((other) =>
+        other !== element && !element.contains(other) && !other.contains(element) && !IGNORED_INPUTS.includes(other.type) && isListable(other));
+      if (others.length) return "";
+      const words = [];
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode;
+        if (element.contains(text)) break;
+        if (!(text.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        if (text.data.trim() && !text.parentElement.closest(NOT_QUESTION) && isVisible(text.parentElement)) words.push(text.data);
+      }
+      const found = tidy(words.join(" "));
+      if (/\p{L}{2}/u.test(found) && !isVague(found, kind)) return found.length <= 1500 ? found : "";
+    }
+    return "";
+  }
+
   function describe(element, headings, forms) {
     const [kind, type] = kindOf(element);
     const labels = element.labels ? [...element.labels] : [];
@@ -230,11 +270,19 @@
       placeholder: element.getAttribute("placeholder") || "",
     };
     const group = groupText(element);
+    const named = sources.label || sources.aria;
+    const vague = Boolean(named) && isVague(named, kind);
+    let marked = false; // the question found above ends in *
+    if (vague || (!named && !group && type === "select" && !JAH.engine.matchKey(sources).key)) {
+      const above = questionAbove(element, kind);
+      marked = /[*✱]|\(required\)/i.test(above);
+      if (above || vague) Object.assign(sources, { label: cleanLabel(above), aria: "" });
+    }
     const around = type === "file" ? uploadTitles(element) : [];
     const display =
       ((type === "radio" || type === "file") && group) ||
       (type === "file" && !sources.label && !sources.aria && around.find((text) => JAH.fieldMap.isResumeTitle(JAH.engine.normalize(text)))) ||
-      sources.label || sources.aria || group || sources.placeholder || sources.name || sources.id ||
+      sources.label || sources.aria || group || (vague && named) || sources.placeholder || sources.name || sources.id ||
       "Unlabeled field";
 
     return {
@@ -247,8 +295,10 @@
       label: cleanLabel(display).slice(0, 160) || "Unlabeled field",
       description: textOfIds(element, "aria-describedby"),
       heading: headingBefore(element, headings),
+      // Its question could not be found, so nobody can be asked it by name.
+      nameless: vague && !sources.label && !group,
       required:
-        element.required === true ||
+        marked || element.required === true ||
         element.getAttribute("aria-required") === "true" ||
         labels.some((label) => /[*✱]|\(required\)/i.test(label.textContent)) ||
         around.some((text) => /[*✱]|\brequired\b/i.test(text)),
@@ -495,12 +545,13 @@
       if (!node || typeof node !== "object" || depth > 6 || postings.length >= 50) return;
       if (Array.isArray(node)) return node.forEach((item) => visit(item, depth + 1));
       const types = [].concat(node["@type"] || []);
-      if (types.includes("JobPosting")) postings.push(node);
-      else if (node["@graph"]) visit(node["@graph"], depth + 1);
+      if (types.some((type) => /(^|[/:])JobPosting$/.test(type))) postings.push(node);
+      else if (node["@graph"] || node.mainEntity) visit(node["@graph"] || node.mainEntity, depth + 1);
     };
     for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
       try {
-        visit(JSON.parse(script.textContent), 0);
+        // Line breaks inside a text are not valid there, but some sites leave them in.
+        visit(JSON.parse(script.textContent.replace(/[\u0000-\u001f]+/g, " ")), 0);
       } catch {
         // A broken block is skipped.
       }

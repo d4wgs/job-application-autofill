@@ -16,9 +16,9 @@
   const BUTTONS = 'button, a, input[type="submit"], input[type="button"], [role="button"], sdf-button, spl-button';
   const NEXT = /^(next|next (step|page|section)|continue|continue (to|with) (the )?(next step|application|next page|next section)|save (and )?(next|continue|proceed)|proceed|go to (the )?next (step|page)|review|review (my |your )?application|continue application|(next|continue to|proceed to|save (and )?(continue|go) to)( [\p{L}\p{N}]+){1,5})$/u;
   // "Continue to Sign In", "Next job", "Continue with LinkedIn": not the next step of this form.
-  const ELSEWHERE = /\b(submit|sign|log|login|register|account|pay|linkedin|indeed|google|facebook|apple|jobs?|search|results|home|site|website|slide|image|photo|video|article|month|week|day|year)\b/;
+  const ELSEWHERE = /\b(submit|send|sign|log|login|register|account|pay|linkedin|indeed|google|facebook|apple|jobs?|search|results|home|site|website|slide|image|photo|video|article|month|week|day|year)\b/;
   const APPLY = /^((apply|continue) as (a )?guest|apply without (an )?account|enter (application )?manually|apply|apply (now|here|online|today|manually)|apply (for|to) (this |the )?(job|position|role|opening)|start (your |my |an )?application|i m interested|im interested|i am interested)$/;
-  const SUBMIT = /^(submit|submit (my |your |the )?application|send (my |your )?application|finish and submit|apply)$/;
+  const SUBMIT = /^(submit|submit (my |your |the )?application|send (my |your |the )?application|finish and submit|apply)$/;
   // "By clicking Continue you submit your application": then the button is more than a Next.
   const BINDING = /\bby (clicking|selecting|pressing|choosing|continuing)\b[^.]{0,120}\b(submit|agree|certify|consent|acknowledge|accept)/i;
 
