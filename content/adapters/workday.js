@@ -24,15 +24,7 @@
   const tidy = (text) => String(text || "").replace(/\s+/g, " ").trim();
   const norm = (text) => JAH.engine.normalize(text);
 
-  async function waitFor(check, timeout = 3000) {
-    const end = Date.now() + JAH.patience(timeout);
-    for (;;) {
-      const found = check();
-      if (found) return found;
-      if (Date.now() > end) return null;
-      await sleep(100);
-    }
-  }
+  const waitFor = (check, timeout = 3000) => JAH.waitFor(check, timeout);
 
   const pageOf = (document) => document.querySelector(PAGE);
 
@@ -174,7 +166,8 @@
   // "Asian (United States of America)" also answers to "Asian".
   const boxNames = (input) => {
     const text = tidy([...input.labels].map((label) => label.textContent).join(" "));
-    return [norm(text), norm(text.replace(/\s*\([^)]*\)\s*$/, ""))];
+    // "Asian (Not Hispanic or Latino)" says more than "Asian".
+    return [norm(text), norm(text.replace(/\s*\((?![^)]*\bnot hispanic)[^)]*\)\s*$/i, ""))];
   };
   // Your answer may list several choices, separated by ";" or new lines.
   function pickBoxes(field, wanted) {
@@ -182,7 +175,9 @@
     if (!parts.length) return null;
     const chosen = [];
     for (const part of parts) {
-      const matches = boxes(field).filter((input) => boxNames(input).includes(part));
+      // One answer: any spelling of it. Several: as you wrote them.
+      const spellings = parts.length === 1 ? [part, ...wanted.map(norm)] : [part];
+      const matches = spellings.map((name) => boxes(field).filter((input) => boxNames(input).includes(name))).find((found) => found.length) || [];
       if (matches.length !== 1) return null;
       chosen.push(boxNames(matches[0])[0]);
     }
@@ -242,13 +237,16 @@
       group: sectionTitle(container),
       label: label.slice(0, 160),
       description: "",
-      heading: headingBefore(container, headings),
+      heading: JAH.dom.headingBefore(container, headings),
       required: Boolean(container.querySelector("abbr")) || element.getAttribute("aria-required") === "true",
       maxLength: element.maxLength > 0 ? element.maxLength : 0,
       formIndex: 0,
       locked: isLocked(element),
       filled: false,
     };
+
+    if (kind === "radio") field.options = radios(field); // shown when the queue asks you
+    if (kind === "checkboxes") field.options = boxes(field);
 
     // Repeated blocks: the field's place decides what it is, not its label.
     if (block?.section === "experience" && EXPERIENCE_PARTS[part]) {
@@ -292,15 +290,6 @@
       field.element = element;
     }
     return field;
-  }
-
-  function headingBefore(element, headings) {
-    let found = "";
-    for (const heading of headings) {
-      if (!(heading.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
-      found = JAH.dom.textOf(heading);
-    }
-    return found;
   }
 
   // ---------- choosing from lists ----------

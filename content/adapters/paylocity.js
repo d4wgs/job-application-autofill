@@ -75,14 +75,7 @@
   const isFilled = (field) => (isPctyList(field) ? Boolean(shownIn(field)) : JAH.controls.isFilled(field));
   const isOneOf = (text, choices) => choices.some((choice) => JAH.engine.normalize(choice) === JAH.engine.normalize(text));
 
-  async function waitFor(check, timeout = 2000) {
-    const end = Date.now() + timeout;
-    for (;;) {
-      const found = check();
-      if (found || Date.now() > end) return found;
-      await JAH.sleep(100);
-    }
-  }
+  const waitFor = (check, timeout = 2000) => JAH.waitFor(check, timeout);
 
   // Nothing is typed into the box: Paylocity may close the list or keep the typed
   // text as the answer. The list is opened and scrolled until the row is drawn.

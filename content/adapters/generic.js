@@ -11,7 +11,6 @@
   JAH.adapters.generic = {
     id: "generic",
     name: "Experimental generic filler",
-    experimental: true,
     fallback: true, // used only when no other adapter matches
 
     matches() {
